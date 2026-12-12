@@ -56,50 +56,24 @@
     margin: 0 auto;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .header-title-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-
-  .header-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    display: flex;
-    align-items: center;
     justify-content: center;
-    font-size: 18px;
-    flex-shrink: 0;
+    min-height: 44px;
   }
 
-  header h1 {
+  .marau-banner-title {
     margin: 0;
-    font-size: clamp(16px, 4.2vw, 20px);
-    font-weight: 800;
-    letter-spacing: -0.2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .session-pill {
-    background: rgba(2, 6, 23, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    border-radius: 999px;
-    padding: 6px 11px;
-    font-size: 11px;
+    text-align: center;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: clamp(22px, 6.4vw, 34px);
     font-weight: 700;
-    color: #e2e8f0;
-    white-space: nowrap;
-    flex-shrink: 0;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+    text-transform: none;
+    background: linear-gradient(90deg, #ffffff 0%, #bae6fd 45%, #fde047 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 3px 10px rgba(2, 6, 23, 0.75));
   }
 
   .container {
@@ -313,11 +287,7 @@
 
 <header>
   <div class="header-inner">
-    <div class="header-title-group">
-      <div class="header-icon" aria-hidden="true">📹</div>
-      <h1>Video chamada</h1>
-    </div>
-    <div id="session-badge" class="session-pill"></div>
+    <h1 class="marau-banner-title">Península de Maraú-BA</h1>
   </div>
 </header>
 
@@ -393,7 +363,7 @@ let renderScheduled = false;
 const participantsByPeer = new Map();
 const rtcPeers = new Map();
 
-document.getElementById("session-badge").textContent = currentSession;
+
 
 function readRoomState() {
   try {
