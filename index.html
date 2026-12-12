@@ -187,12 +187,6 @@
     color: #fecaca;
   }
 
-  .mini-ctrl-btn.ptt-active {
-    background: rgba(2, 132, 199, 0.75);
-    border-color: #7dd3fc;
-    color: #ffffff;
-  }
-
   .video-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -205,8 +199,10 @@
     border: 2px solid rgba(148, 163, 184, 0.24);
     border-radius: 16px;
     overflow: hidden;
+    width: 100%;
     aspect-ratio: 16 / 10;
-    min-height: 185px;
+    min-height: 195px;
+    max-height: 340px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -385,6 +381,8 @@ let localMediaStream = null;
 let sessionChannel = null;
 let heartbeatTimer = null;
 let renderScheduled = false;
+let cachedVideoDevices = null;
+let permissionGrantedOnce = false;
 
 const participantsByPeer = new Map();
 const rtcPeers = new Map();
@@ -564,7 +562,6 @@ function updateControlsUI() {
   document.getElementById("speaker-icon").textContent = speakerEnabled ? "🔊" : "🔈";
   document.getElementById("speaker-text").textContent = speakerEnabled ? "Som" : "Mudo";
   spkBtn.className = "mini-ctrl-btn " + (speakerEnabled ? "on" : "off");
-
 }
 
 function applyMediaTrackStates() {
@@ -691,19 +688,23 @@ async function onSessionMessage(msg) {
   }
 }
 
-async function pickWideAngleDeviceId(desiredFacing) {
+async function getWideAngleDeviceIdOnce(desiredFacing) {
+  if (!permissionGrantedOnce) return null;
   if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return null;
   try {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const cams = devices.filter(d => d.kind === "videoinput");
-    if (!cams.length) return null;
+    if (!cachedVideoDevices) {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === "videoinput" && d.label);
+      if (cams.length) cachedVideoDevices = cams;
+    }
+    const cams = cachedVideoDevices;
+    if (!cams || !cams.length) return null;
 
     const isFrontLabel = label => /\b(front|user|frontal|selfie|facetime|true\s?depth)\b/i.test(label);
     const isBackLabel = label => /\b(back|rear|traseira|environment|main|principal|ultra|wide|tele|macro)\b/i.test(label) || /\b(0\.5|0,5|2x|3x|5x)\b/i.test(label);
 
     const matchingCams = cams.filter(cam => {
       const label = (cam.label || "").toLowerCase();
-      if (!label) return true;
       if (desiredFacing === "user") {
         return isFrontLabel(label) || !isBackLabel(label);
       } else {
@@ -738,25 +739,18 @@ async function pickWideAngleDeviceId(desiredFacing) {
 }
 
 async function buildWideVideoConstraints(desiredFacing) {
-  const isPortrait = window.innerHeight >= window.innerWidth;
-  const preferredDeviceId = await pickWideAngleDeviceId(desiredFacing);
-  const baseVideo = isPortrait
-    ? {
-        width: { ideal: 720 },
-        height: { ideal: 1280 },
-        zoom: { ideal: 1 }
-      }
-    : {
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-        zoom: { ideal: 1 }
-      };
+  const preferredDeviceId = await getWideAngleDeviceIdOnce(desiredFacing);
+  const baseVideo = {
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+    zoom: { ideal: 1 }
+  };
 
   if (preferredDeviceId) {
     return {
       ...baseVideo,
       deviceId: { ideal: preferredDeviceId },
-      facingMode: { exact: desiredFacing }
+      facingMode: { ideal: desiredFacing }
     };
   }
 
@@ -781,49 +775,58 @@ async function applyWideZoomIfSupported(stream) {
 async function setupLocalMedia(replacingStream = false) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
   try {
-    const videoConstraints = await buildWideVideoConstraints(facingMode);
     let newStream;
+    const audioConfig = replacingStream && localMediaStream
+      ? false
+      : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+    const videoConstraints = await buildWideVideoConstraints(facingMode);
     try {
       newStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: audioConfig,
         video: videoConstraints
       });
     } catch (constraintErr) {
-      const isPortrait = window.innerHeight >= window.innerWidth;
       newStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: audioConfig,
         video: {
           facingMode: facingMode,
-          width: { ideal: isPortrait ? 480 : 640 },
-          height: { ideal: isPortrait ? 640 : 360 }
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
         }
       });
     }
+
+    permissionGrantedOnce = true;
     await applyWideZoomIfSupported(newStream);
-    newStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
-    newStream.getVideoTracks().forEach(t => { t.enabled = cameraEnabled; });
 
     if (replacingStream && localMediaStream) {
       const newVideoTrack = newStream.getVideoTracks()[0];
-      const newAudioTrack = newStream.getAudioTracks()[0];
-      rtcPeers.forEach(pc => {
-        pc.getSenders().forEach(sender => {
-          if (sender.track && sender.track.kind === "video" && newVideoTrack) {
-            sender.replaceTrack(newVideoTrack).catch(() => {});
-          }
-          if (sender.track && sender.track.kind === "audio" && newAudioTrack) {
-            sender.replaceTrack(newAudioTrack).catch(() => {});
-          }
+      if (newVideoTrack) {
+        newVideoTrack.enabled = cameraEnabled;
+        rtcPeers.forEach(pc => {
+          pc.getSenders().forEach(sender => {
+            if (sender.track && sender.track.kind === "video") {
+              sender.replaceTrack(newVideoTrack).catch(() => {});
+            }
+          });
         });
-      });
-      localMediaStream.getTracks().forEach(t => t.stop());
+      }
+      localMediaStream.getVideoTracks().forEach(t => t.stop());
+      localMediaStream.getVideoTracks().forEach(t => localMediaStream.removeTrack(t));
+      if (newVideoTrack) localMediaStream.addTrack(newVideoTrack);
+    } else {
+      newStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
+      newStream.getVideoTracks().forEach(t => { t.enabled = cameraEnabled; });
+      localMediaStream = newStream;
     }
 
-    localMediaStream = newStream;
     registerSelfInRoom();
   } catch (err) {
-    cameraEnabled = false;
-    registerSelfInRoom();
+    if (!replacingStream) {
+      cameraEnabled = false;
+      registerSelfInRoom();
+    }
   }
 }
 
