@@ -698,21 +698,35 @@ async function pickWideAngleDeviceId(desiredFacing) {
     const cams = devices.filter(d => d.kind === "videoinput");
     if (!cams.length) return null;
 
-    const scored = cams.map(cam => {
+    const isFrontLabel = label => /\b(front|user|frontal|selfie|facetime|true\s?depth)\b/i.test(label);
+    const isBackLabel = label => /\b(back|rear|traseira|environment|main|principal|ultra|wide|tele|macro)\b/i.test(label) || /\b(0\.5|0,5|2x|3x|5x)\b/i.test(label);
+
+    const matchingCams = cams.filter(cam => {
+      const label = (cam.label || "").toLowerCase();
+      if (!label) return true;
+      if (desiredFacing === "user") {
+        return isFrontLabel(label) || !isBackLabel(label);
+      } else {
+        return isBackLabel(label) || !isFrontLabel(label);
+      }
+    });
+
+    const pool = matchingCams.length ? matchingCams : cams;
+
+    const scored = pool.map(cam => {
       const label = (cam.label || "").toLowerCase();
       let score = 0;
 
-      if (desiredFacing === "environment") {
-        if (/back|rear|traseira|environment|0/.test(label)) score += 30;
-        if (/front|user|frontal|selfie/.test(label)) score -= 40;
+      if (desiredFacing === "user") {
+        if (isFrontLabel(label)) score += 60;
+        if (isBackLabel(label)) score -= 120;
       } else {
-        if (/front|user|frontal|selfie/.test(label)) score += 30;
-        if (/back|rear|traseira|environment/.test(label)) score -= 40;
+        if (isBackLabel(label)) score += 60;
+        if (isFrontLabel(label)) score -= 120;
       }
 
       if (/ultra|wide|0\.5|0,5|grande angular|angular/.test(label)) score += 80;
       if (/tele|telephoto|zoom|2x|3x|5x|macro/.test(label)) score -= 50;
-      if (/main|principal|wide/.test(label)) score += 15;
 
       return { cam, score };
     }).sort((a, b) => b.score - a.score);
@@ -724,24 +738,31 @@ async function pickWideAngleDeviceId(desiredFacing) {
 }
 
 async function buildWideVideoConstraints(desiredFacing) {
+  const isPortrait = window.innerHeight >= window.innerWidth;
   const preferredDeviceId = await pickWideAngleDeviceId(desiredFacing);
-  const baseVideo = {
-    width: { ideal: 1280 },
-    height: { ideal: 720 },
-    zoom: { ideal: 1 }
-  };
+  const baseVideo = isPortrait
+    ? {
+        width: { ideal: 720 },
+        height: { ideal: 1280 },
+        zoom: { ideal: 1 }
+      }
+    : {
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        zoom: { ideal: 1 }
+      };
 
   if (preferredDeviceId) {
     return {
       ...baseVideo,
       deviceId: { ideal: preferredDeviceId },
-      facingMode: { ideal: desiredFacing }
+      facingMode: { exact: desiredFacing }
     };
   }
 
   return {
     ...baseVideo,
-    facingMode: { ideal: desiredFacing }
+    facingMode: { exact: desiredFacing }
   };
 }
 
@@ -768,9 +789,14 @@ async function setupLocalMedia(replacingStream = false) {
         video: videoConstraints
       });
     } catch (constraintErr) {
+      const isPortrait = window.innerHeight >= window.innerWidth;
       newStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 360 } }
+        video: {
+          facingMode: facingMode,
+          width: { ideal: isPortrait ? 480 : 640 },
+          height: { ideal: isPortrait ? 640 : 360 }
+        }
       });
     }
     await applyWideZoomIfSupported(newStream);
