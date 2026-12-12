@@ -103,6 +103,31 @@
     justify-content: space-between;
   }
 
+  .name-input {
+    flex: 1 1 170px;
+    min-width: 140px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(2, 6, 23, 0.72);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    outline: none;
+  }
+
+  .name-input::placeholder {
+    color: #94a3b8;
+    font-weight: 500;
+  }
+
+  .name-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+  }
+
   .btn {
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 11px;
@@ -294,7 +319,7 @@
 <main class="container">
   <section class="card">
     <div class="top-actions">
-      <button id="btn-copy-session" type="button" class="btn" onclick="copySessionUrl()">🔗 Copiar Link</button>
+      <input id="participant-name-input" type="text" class="name-input" placeholder="Digite seu nome..." maxlength="36" autocomplete="name" oninput="handleNameInput(event)">
       <button id="btn-session-toggle" type="button" class="btn btn-enter" onclick="toggleSessionConnection()">🎥 Entrar</button>
     </div>
   </section>
@@ -348,6 +373,7 @@ const roomStorageKey = ROOM_STORAGE_PREFIX + currentSession;
 
 let myUserNumber = 0;
 let myName = "";
+let customDisplayName = "";
 let myJoinedAt = 0;
 let inSession = false;
 let micMuted = true;
@@ -421,7 +447,7 @@ function registerSelfInRoom() {
   }
 
   myUserNumber = userNumber;
-  myName = "Usuário " + myUserNumber;
+  myName = resolveDisplayName(myUserNumber, customDisplayName);
   if (!myJoinedAt) myJoinedAt = existingSelf && existingSelf.joinedAt ? existingSelf.joinedAt : Date.now();
 
   state.peers[myPeerId] = {
@@ -473,7 +499,7 @@ function syncParticipantsFromRoomState(stateOverride) {
       ...prev,
       id: entry.id,
       userNumber: entry.userNumber,
-      name: "Usuário " + entry.userNumber,
+      name: isLocal ? resolveDisplayName(entry.userNumber, customDisplayName) : (entry.name || resolveDisplayName(entry.userNumber, "")),
       joinedAt: entry.joinedAt || Date.now(),
       muted: isLocal ? micMuted : Boolean(entry.muted),
       cameraOn: isLocal ? cameraEnabled : (entry.cameraOn !== undefined ? Boolean(entry.cameraOn) : true),
@@ -502,14 +528,26 @@ function scheduleRender() {
   });
 }
 
-function copySessionUrl() {
-  const base = window.location.href.split("?")[0];
-  const url = new URL(base);
-  url.searchParams.set("sessao", currentSession);
-  const shareUrl = url.toString();
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(shareUrl).catch(() => {});
+function resolveDisplayName(userNumber, customName) {
+  const cleanCustom = (customName || "").trim();
+  if (cleanCustom) return cleanCustom;
+  return userNumber ? "Usuário " + userNumber : "Usuário";
+}
+
+function handleNameInput(event) {
+  customDisplayName = (event && event.target ? event.target.value : "").trimStart();
+  if (inSession) {
+    myName = resolveDisplayName(myUserNumber, customDisplayName);
+    registerSelfInRoom();
+    broadcastEvent({
+      type: "update",
+      name: myName,
+      muted: micMuted,
+      cameraOn: cameraEnabled,
+      speaking: !micMuted
+    });
   }
+  scheduleRender();
 }
 
 function updateSessionUI() {
@@ -832,7 +870,10 @@ function syncTileElement(tile, item) {
       vid.remove();
       vid = null;
     }
-    const code = item.userNumber ? "U" + item.userNumber : "U";
+    const trimmedName = (item.name || "").trim();
+    const code = trimmedName
+      ? trimmedName.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase()
+      : (item.userNumber ? "U" + item.userNumber : "U");
     if (!ph) {
       ph = document.createElement("div");
       ph.className = "video-placeholder";
