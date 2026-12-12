@@ -381,8 +381,6 @@ let localMediaStream = null;
 let sessionChannel = null;
 let heartbeatTimer = null;
 let renderScheduled = false;
-let cachedVideoDevices = null;
-let permissionGrantedOnce = false;
 
 const participantsByPeer = new Map();
 const rtcPeers = new Map();
@@ -688,117 +686,21 @@ async function onSessionMessage(msg) {
   }
 }
 
-async function getWideAngleDeviceIdOnce(desiredFacing) {
-  if (!permissionGrantedOnce) return null;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return null;
-  try {
-    if (!cachedVideoDevices) {
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      const cams = devices.filter(d => d.kind === "videoinput" && d.label);
-      if (cams.length) cachedVideoDevices = cams;
-    }
-    const cams = cachedVideoDevices;
-    if (!cams || !cams.length) return null;
-
-    const isFrontLabel = label => /\b(front|user|frontal|selfie|facetime|true\s?depth)\b/i.test(label);
-    const isBackLabel = label => /\b(back|rear|traseira|environment|main|principal|ultra|wide|tele|macro)\b/i.test(label) || /\b(0\.5|0,5|2x|3x|5x)\b/i.test(label);
-
-    const matchingCams = cams.filter(cam => {
-      const label = (cam.label || "").toLowerCase();
-      if (desiredFacing === "user") {
-        return isFrontLabel(label) || !isBackLabel(label);
-      } else {
-        return isBackLabel(label) || !isFrontLabel(label);
-      }
-    });
-
-    const pool = matchingCams.length ? matchingCams : cams;
-
-    const scored = pool.map(cam => {
-      const label = (cam.label || "").toLowerCase();
-      let score = 0;
-
-      if (desiredFacing === "user") {
-        if (isFrontLabel(label)) score += 60;
-        if (isBackLabel(label)) score -= 120;
-      } else {
-        if (isBackLabel(label)) score += 60;
-        if (isFrontLabel(label)) score -= 120;
-      }
-
-      if (/ultra|wide|0\.5|0,5|grande angular|angular/.test(label)) score += 80;
-      if (/tele|telephoto|zoom|2x|3x|5x|macro/.test(label)) score -= 50;
-
-      return { cam, score };
-    }).sort((a, b) => b.score - a.score);
-
-    return scored[0] ? scored[0].cam.deviceId : null;
-  } catch (e) {
-    return null;
-  }
-}
-
-async function buildWideVideoConstraints(desiredFacing) {
-  const preferredDeviceId = await getWideAngleDeviceIdOnce(desiredFacing);
-  const baseVideo = {
-    width: { ideal: 1280 },
-    height: { ideal: 720 },
-    zoom: { ideal: 1 }
-  };
-
-  if (preferredDeviceId) {
-    return {
-      ...baseVideo,
-      deviceId: { ideal: preferredDeviceId },
-      facingMode: { ideal: desiredFacing }
-    };
-  }
-
-  return {
-    ...baseVideo,
-    facingMode: { exact: desiredFacing }
-  };
-}
-
-async function applyWideZoomIfSupported(stream) {
-  const track = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
-  if (!track || typeof track.getCapabilities !== "function" || typeof track.applyConstraints !== "function") return;
-  try {
-    const caps = track.getCapabilities();
-    if (caps && typeof caps.zoom === "object" && typeof caps.zoom.min === "number") {
-      const targetZoom = Math.max(caps.zoom.min, Math.min(1, caps.zoom.max || 1));
-      await track.applyConstraints({ advanced: [{ zoom: targetZoom }] });
-    }
-  } catch (e) {}
-}
-
 async function setupLocalMedia(replacingStream = false) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
   try {
-    let newStream;
     const audioConfig = replacingStream && localMediaStream
       ? false
       : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 
-    const videoConstraints = await buildWideVideoConstraints(facingMode);
-    try {
-      newStream = await navigator.mediaDevices.getUserMedia({
-        audio: audioConfig,
-        video: videoConstraints
-      });
-    } catch (constraintErr) {
-      newStream = await navigator.mediaDevices.getUserMedia({
-        audio: audioConfig,
-        video: {
-          facingMode: facingMode,
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        }
-      });
-    }
-
-    permissionGrantedOnce = true;
-    await applyWideZoomIfSupported(newStream);
+    const newStream = await navigator.mediaDevices.getUserMedia({
+      audio: audioConfig,
+      video: {
+        facingMode: { ideal: facingMode },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    });
 
     if (replacingStream && localMediaStream) {
       const newVideoTrack = newStream.getVideoTracks()[0];
