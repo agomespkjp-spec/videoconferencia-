@@ -335,13 +335,6 @@
       <span id="mic-text">Mudo</span>
     </button>
 
-    <button id="btn-ptt" type="button" class="mini-ctrl-btn"
-      onmousedown="holdToTalk(event)" onmouseup="releaseToTalk(event)" onmouseleave="releaseToTalk(event)"
-      ontouchstart="holdToTalk(event)" ontouchend="releaseToTalk(event)" ontouchcancel="releaseToTalk(event)">
-      <span>🎙️</span>
-      <span id="ptt-text">Falar</span>
-    </button>
-
     <button id="btn-cam" type="button" class="mini-ctrl-btn on" onclick="toggleCamera()">
       <span id="cam-icon">📹</span>
       <span id="cam-text">Cam</span>
@@ -387,7 +380,6 @@ let micMuted = true;
 let cameraEnabled = true;
 let facingMode = "user";
 let speakerEnabled = true;
-let pttActive = false;
 
 let localMediaStream = null;
 let sessionChannel = null;
@@ -573,9 +565,6 @@ function updateControlsUI() {
   document.getElementById("speaker-text").textContent = speakerEnabled ? "Som" : "Mudo";
   spkBtn.className = "mini-ctrl-btn " + (speakerEnabled ? "on" : "off");
 
-  const pttBtn = document.getElementById("btn-ptt");
-  pttBtn.className = "mini-ctrl-btn" + (pttActive ? " ptt-active" : "");
-  document.getElementById("ptt-text").textContent = pttActive ? "Falando" : "Falar";
 }
 
 function applyMediaTrackStates() {
@@ -611,22 +600,6 @@ async function switchCameraFacing() {
   if (!inSession) return;
   facingMode = facingMode === "user" ? "environment" : "user";
   await setupLocalMedia(true);
-}
-
-function holdToTalk(ev) {
-  if (ev && ev.cancelable) ev.preventDefault();
-  if (!inSession) return;
-  pttActive = true;
-  micMuted = false;
-  applyMediaTrackStates();
-}
-
-function releaseToTalk(ev) {
-  if (ev && ev.cancelable) ev.preventDefault();
-  if (!pttActive) return;
-  pttActive = false;
-  micMuted = true;
-  applyMediaTrackStates();
 }
 
 function toggleSpeaker() {
@@ -718,13 +691,89 @@ async function onSessionMessage(msg) {
   }
 }
 
+async function pickWideAngleDeviceId(desiredFacing) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return null;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter(d => d.kind === "videoinput");
+    if (!cams.length) return null;
+
+    const scored = cams.map(cam => {
+      const label = (cam.label || "").toLowerCase();
+      let score = 0;
+
+      if (desiredFacing === "environment") {
+        if (/back|rear|traseira|environment|0/.test(label)) score += 30;
+        if (/front|user|frontal|selfie/.test(label)) score -= 40;
+      } else {
+        if (/front|user|frontal|selfie/.test(label)) score += 30;
+        if (/back|rear|traseira|environment/.test(label)) score -= 40;
+      }
+
+      if (/ultra|wide|0\.5|0,5|grande angular|angular/.test(label)) score += 80;
+      if (/tele|telephoto|zoom|2x|3x|5x|macro/.test(label)) score -= 50;
+      if (/main|principal|wide/.test(label)) score += 15;
+
+      return { cam, score };
+    }).sort((a, b) => b.score - a.score);
+
+    return scored[0] ? scored[0].cam.deviceId : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function buildWideVideoConstraints(desiredFacing) {
+  const preferredDeviceId = await pickWideAngleDeviceId(desiredFacing);
+  const baseVideo = {
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+    zoom: { ideal: 1 }
+  };
+
+  if (preferredDeviceId) {
+    return {
+      ...baseVideo,
+      deviceId: { ideal: preferredDeviceId },
+      facingMode: { ideal: desiredFacing }
+    };
+  }
+
+  return {
+    ...baseVideo,
+    facingMode: { ideal: desiredFacing }
+  };
+}
+
+async function applyWideZoomIfSupported(stream) {
+  const track = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
+  if (!track || typeof track.getCapabilities !== "function" || typeof track.applyConstraints !== "function") return;
+  try {
+    const caps = track.getCapabilities();
+    if (caps && typeof caps.zoom === "object" && typeof caps.zoom.min === "number") {
+      const targetZoom = Math.max(caps.zoom.min, Math.min(1, caps.zoom.max || 1));
+      await track.applyConstraints({ advanced: [{ zoom: targetZoom }] });
+    }
+  } catch (e) {}
+}
+
 async function setupLocalMedia(replacingStream = false) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
   try {
-    const newStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 360 } }
-    });
+    const videoConstraints = await buildWideVideoConstraints(facingMode);
+    let newStream;
+    try {
+      newStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: videoConstraints
+      });
+    } catch (constraintErr) {
+      newStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 360 } }
+      });
+    }
+    await applyWideZoomIfSupported(newStream);
     newStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
     newStream.getVideoTracks().forEach(t => { t.enabled = cameraEnabled; });
 
@@ -802,7 +851,6 @@ function leaveSession(notifyPeers = true) {
   removeSelfFromRoom();
   if (notifyPeers) broadcastEvent({ type: "leave", name: myName });
   inSession = false;
-  pttActive = false;
   myUserNumber = 0;
   myName = "";
   myJoinedAt = 0;
@@ -833,31 +881,66 @@ function toggleSessionConnection() {
   }
 }
 
-function createTileElement(item) {
-  const tile = document.createElement("div");
+function syncTileElement(tile, item) {
   const isSpeaking = Boolean(item.speaking && !item.muted);
   tile.className = "video-tile" + (item.isLocal ? " local-tile" : "") + (isSpeaking ? " speaking" : "");
 
-  if (item.stream && item.cameraOn) {
-    const vid = document.createElement("video");
-    vid.autoplay = true;
-    vid.playsInline = true;
+  const wantsVideo = Boolean(item.stream && item.cameraOn);
+  let vid = tile.querySelector("video");
+  let ph = tile.querySelector(".video-placeholder");
+
+  if (wantsVideo) {
+    if (ph) {
+      ph.remove();
+      ph = null;
+    }
+    if (!vid) {
+      vid = document.createElement("video");
+      vid.autoplay = true;
+      vid.playsInline = true;
+      tile.insertBefore(vid, tile.firstChild);
+    }
     vid.muted = item.isLocal ? true : !speakerEnabled;
-    if (!item.isLocal) vid.dataset.remote = "true";
-    if (item.isLocal && facingMode === "user") vid.classList.add("mirrored");
-    vid.srcObject = item.stream;
-    vid.play().catch(() => {});
-    tile.appendChild(vid);
+    if (!item.isLocal) {
+      vid.dataset.remote = "true";
+    } else {
+      delete vid.dataset.remote;
+    }
+    if (item.isLocal && facingMode === "user") {
+      vid.classList.add("mirrored");
+    } else {
+      vid.classList.remove("mirrored");
+    }
+    if (vid.srcObject !== item.stream) {
+      vid.srcObject = item.stream;
+      vid.play().catch(() => {});
+    } else if (vid.paused) {
+      vid.play().catch(() => {});
+    }
   } else {
+    if (vid) {
+      vid.srcObject = null;
+      vid.remove();
+      vid = null;
+    }
     const code = item.userNumber ? "U" + item.userNumber : "U";
-    const ph = document.createElement("div");
-    ph.className = "video-placeholder";
-    ph.innerHTML = `<div class="avatar-circle">${code}</div>`;
-    tile.appendChild(ph);
+    if (!ph) {
+      ph = document.createElement("div");
+      ph.className = "video-placeholder";
+      ph.innerHTML = `<div class="avatar-circle">${code}</div>`;
+      tile.insertBefore(ph, tile.firstChild);
+    } else {
+      const av = ph.querySelector(".avatar-circle");
+      if (av && av.textContent !== code) av.textContent = code;
+    }
   }
 
-  const overlay = document.createElement("div");
-  overlay.className = "video-overlay-bar";
+  let overlay = tile.querySelector(".video-overlay-bar");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.className = "video-overlay-bar";
+    tile.appendChild(overlay);
+  }
   overlay.innerHTML = `
     <span class="video-name-label">${item.name}</span>
     <span class="video-badges">
@@ -865,22 +948,31 @@ function createTileElement(item) {
       <span class="mini-badge ${item.muted ? "off" : "on"}">${item.muted ? "MUDO" : "ON"}</span>
     </span>
   `;
-  tile.appendChild(overlay);
-  return tile;
 }
 
 function renderVideoGrid() {
   const grid = document.getElementById("video-grid");
   if (!grid) return;
 
-  const fragment = document.createDocumentFragment();
   const ordered = getOrderedParticipants();
+  const activeKeys = new Set(ordered.map(item => String(item.id)));
 
-  ordered.forEach(item => {
-    fragment.appendChild(createTileElement(item));
+  Array.from(grid.children).forEach(child => {
+    if (!activeKeys.has(child.dataset.peerId)) {
+      child.remove();
+    }
   });
 
-  grid.replaceChildren(fragment);
+  ordered.forEach(item => {
+    const key = String(item.id);
+    let tile = grid.querySelector(`.video-tile[data-peer-id="${key}"]`);
+    if (!tile) {
+      tile = document.createElement("div");
+      tile.dataset.peerId = key;
+      grid.appendChild(tile);
+    }
+    syncTileElement(tile, item);
+  });
 }
 
 window.addEventListener("storage", ev => {
