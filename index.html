@@ -560,7 +560,7 @@
 
   <section class="card">
     <div class="info-note">
-      <strong>Como funciona:</strong> Todos que entram no mesmo <strong>código de sessão</strong> (ou pelo link compartilhado) participam da videoconferência com vídeo e áudio via WebRTC e sincronização de sessão (<code>BroadcastChannel</code>). Você pode ligar/desligar a câmera, alternar entre câmera frontal e traseira, mutar/desmutar o microfone e usar o botão de falar.
+      <strong>Como funciona:</strong> O navegador não lê diretamente o nome da conta/sessão do sistema do telefone por privacidade, mas o link já suporta <code>?nome=...</code> (ex.: <code>?sessao=SALA1&amp;nome=Andr%C3%A9</code>) e também salva seu último nome no navegador/dispositivo para preencher automaticamente ao abrir.
     </div>
   </section>
 </main>
@@ -572,7 +572,7 @@ const DEFAULT_SESSION = "SESSAO-GERAL";
 function readStorage(key, fallback) {
   try {
     const val = window.localStorage.getItem(STORAGE_PREFIX + key);
-    return val !== null && val !== "" ? val : fallback;
+    return val !== null && val.trim() !== "" ? val.trim() : fallback;
   } catch (e) {
     return fallback;
   }
@@ -584,21 +584,43 @@ function writeStorage(key, val) {
   } catch (e) {}
 }
 
-function resolveInitialSession() {
+function cleanName(raw) {
+  return (raw || "").replace(/[ -]/g, "").trim().slice(0, 24);
+}
+
+function resolveInitialParams() {
+  let sessionCode = readStorage("code", DEFAULT_SESSION);
+  let participantName = readStorage("name", "");
+  let nameFromLink = false;
+
   try {
     const params = new URLSearchParams(window.location.search);
-    const fromQuery = (params.get("sessao") || params.get("session") || params.get("sala") || "").trim().toUpperCase();
-    if (fromQuery) {
-      writeStorage("code", fromQuery);
-      return fromQuery;
+    const qSession = (params.get("sessao") || params.get("session") || params.get("sala") || "").trim().toUpperCase();
+    const qName = cleanName(params.get("nome") || params.get("name") || params.get("usuario") || params.get("user") || "");
+
+    if (qSession) {
+      sessionCode = qSession;
+      writeStorage("code", qSession);
+    }
+    if (qName) {
+      participantName = qName;
+      nameFromLink = true;
+      writeStorage("name", qName);
     }
   } catch (e) {}
-  return readStorage("code", DEFAULT_SESSION);
+
+  if (!participantName) {
+    participantName = "Participante";
+  }
+
+  return { sessionCode, participantName, nameFromLink };
 }
 
 const myPeerId = "vpeer_" + Math.random().toString(36).slice(2, 9);
-let currentSession = resolveInitialSession();
-let myName = readStorage("name", "Participante " + myPeerId.slice(-3).toUpperCase());
+const initialParams = resolveInitialParams();
+
+let currentSession = initialParams.sessionCode;
+let myName = initialParams.participantName;
 
 let inSession = false;
 let micMuted = true;
@@ -634,7 +656,7 @@ function refreshSessionBadge() {
 
 function updateSessionSettings() {
   const nextSession = (sessionInput.value || DEFAULT_SESSION).trim().toUpperCase().replace(/\s+/g, "-");
-  const nextName = (participantInput.value || "Participante").trim();
+  const nextName = cleanName(participantInput.value) || "Participante";
 
   sessionInput.value = nextSession;
   participantInput.value = nextName;
@@ -661,9 +683,18 @@ function updateSessionSettings() {
   }
 }
 
-function copySessionUrl() {
+function buildShareUrl() {
   const base = window.location.href.split("?")[0];
-  const shareUrl = `${base}?sessao=${encodeURIComponent(currentSession)}`;
+  const url = new URL(base);
+  url.searchParams.set("sessao", currentSession);
+  if (myName && myName !== "Participante") {
+    url.searchParams.set("nome", myName);
+  }
+  return url.toString();
+}
+
+function copySessionUrl() {
+  const shareUrl = buildShareUrl();
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(shareUrl).then(() => {
       setFeedback("Link da sessão copiado!");
@@ -1173,6 +1204,12 @@ refreshSessionBadge();
 updateSessionUI();
 updateMediaTracksState();
 renderVideoGrid();
+
+if (initialParams.nameFromLink) {
+  setFeedback(`Nome "${myName}" preenchido automaticamente pelo link`);
+} else if (readStorage("name", "") !== "") {
+  setFeedback(`Nome "${myName}" recuperado do navegador`);
+}
 </script>
 </body>
 </html>
