@@ -5,20 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Videoconferência">
-<title>Videoconferência — Sessão Coletiva</title>
+<meta name="apple-mobile-web-app-title" content="Video chamada">
+<title>Video chamada</title>
 <style>
   :root {
     --bg-dark: #070d1a;
     --bg-mid: #0f172a;
     --surface: rgba(15, 23, 42, 0.92);
-    --surface-soft: rgba(30, 41, 59, 0.78);
     --border: rgba(148, 163, 184, 0.22);
     --text: #f8fafc;
     --muted: #94a3b8;
     --accent: #38bdf8;
     --success: #22c55e;
-    --danger: #ef4444;
   }
 
   * {
@@ -88,15 +86,6 @@
     text-overflow: ellipsis;
   }
 
-  header p {
-    margin: 2px 0 0;
-    font-size: 11.5px;
-    color: rgba(255, 255, 255, 0.88);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .session-pill {
     background: rgba(2, 6, 23, 0.45);
     border: 1px solid rgba(255, 255, 255, 0.24);
@@ -126,47 +115,12 @@
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
   }
 
-  .section-label {
-    font-size: 10.5px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--accent);
-    margin-bottom: 8px;
-    display: block;
-  }
-
-  .join-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .inputs-group {
+  .top-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    flex: 1 1 280px;
-  }
-
-  .field-input {
-    background: rgba(2, 6, 23, 0.75);
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    color: #ffffff;
-    border-radius: 11px;
-    padding: 9px 12px;
-    font-size: 13px;
-    font-weight: 700;
-    font-family: inherit;
-    min-width: 140px;
-    flex: 1 1 140px;
-  }
-
-  .field-input:focus {
-    outline: none;
-    border-color: var(--accent);
+    align-items: center;
+    justify-content: space-between;
   }
 
   .btn {
@@ -182,7 +136,7 @@
     justify-content: center;
     gap: 6px;
     color: #ffffff;
-    background: var(--surface-soft);
+    background: rgba(30, 41, 59, 0.78);
   }
 
   .btn-enter {
@@ -196,41 +150,47 @@
     color: #fee2e2;
   }
 
-  .status-bar {
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(148, 163, 184, 0.16);
+  .compact-controls {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
-    font-size: 12px;
+    flex-wrap: wrap;
+    padding: 4px 0;
   }
 
-  .status-indicator {
+  .mini-ctrl-btn {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(30, 41, 59, 0.65);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    font-weight: 700;
+    gap: 5px;
   }
 
-  .dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--muted);
+  .mini-ctrl-btn.on {
+    background: rgba(20, 83, 45, 0.55);
+    border-color: rgba(74, 222, 128, 0.4);
+    color: #bbf7d0;
   }
 
-  .dot.active {
-    background: var(--success);
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.85);
+  .mini-ctrl-btn.off {
+    background: rgba(127, 29, 29, 0.55);
+    border-color: rgba(248, 113, 113, 0.4);
+    color: #fecaca;
   }
 
-  .feedback-text {
-    font-size: 12px;
-    font-weight: 700;
-    color: #bae6fd;
+  .mini-ctrl-btn.ptt-active {
+    background: rgba(2, 132, 199, 0.75);
+    border-color: #7dd3fc;
+    color: #ffffff;
   }
 
   .video-grid {
@@ -288,7 +248,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 800;
     color: #e0f2fe;
   }
@@ -343,108 +303,6 @@
     border-color: rgba(248, 113, 113, 0.5);
     color: #fecaca;
   }
-
-  .controls-panel {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .meter-box {
-    width: 100%;
-    max-width: 560px;
-    background: rgba(2, 6, 23, 0.68);
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    border-radius: 14px;
-    padding: 10px 12px;
-  }
-
-  .meter-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--muted);
-    margin-bottom: 6px;
-  }
-
-  .meter-track {
-    width: 100%;
-    height: 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    overflow: hidden;
-  }
-
-  .meter-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #38bdf8 0%, #22c55e 70%, #facc15 100%);
-    transition: width 0.12s linear;
-  }
-
-  .ptt-button {
-    width: 100%;
-    max-width: 560px;
-    border: 2px solid rgba(56, 189, 248, 0.55);
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-    color: #ffffff;
-    border-radius: 16px;
-    padding: 12px 16px;
-    font-size: 13px;
-    font-weight: 900;
-    font-family: inherit;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    user-select: none;
-    touch-action: none;
-  }
-
-  .ptt-button.live-speaking {
-    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-    border-color: #86efac;
-  }
-
-  .toggles-grid {
-    width: 100%;
-    max-width: 560px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-    gap: 10px;
-  }
-
-  .toggle-card-btn {
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: var(--surface-soft);
-    color: #ffffff;
-    border-radius: 14px;
-    padding: 11px 10px;
-    font-size: 12px;
-    font-weight: 800;
-    font-family: inherit;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-  }
-
-  .toggle-card-btn.muted {
-    background: rgba(127, 29, 29, 0.65);
-    border-color: var(--danger);
-    color: #fecaca;
-  }
-
-  .toggle-card-btn.enabled {
-    background: rgba(20, 83, 45, 0.62);
-    border-color: var(--success);
-    color: #bbf7d0;
-  }
 </style>
 </head>
 <body>
@@ -453,142 +311,77 @@
   <div class="header-inner">
     <div class="header-title-group">
       <div class="header-icon" aria-hidden="true">📹</div>
-      <div>
-        <h1>Videoconferência</h1>
-        <p>Sessão leve e rápida para todos na sala</p>
-      </div>
+      <h1>Video chamada</h1>
     </div>
-    <div id="session-badge" class="session-pill">Sessão: GERAL</div>
+    <div id="session-badge" class="session-pill"></div>
   </div>
 </header>
 
 <main class="container">
   <section class="card">
-    <span class="section-label">Sessão de Videoconferência</span>
-    <div class="join-row">
-      <div class="inputs-group">
-        <input id="session-input" class="field-input" type="text" maxlength="32" placeholder="Código da sessão" aria-label="Código da sessão" onchange="updateSessionSettings()">
-        <input id="participant-input" class="field-input" type="text" maxlength="24" placeholder="Seu nome" aria-label="Seu nome" onchange="updateSessionSettings()">
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button id="btn-copy-session" type="button" class="btn" onclick="copySessionUrl()">🔗 Copiar Link</button>
-        <button id="btn-session-toggle" type="button" class="btn btn-enter" onclick="toggleSessionConnection()">🎥 Entrar na Sessão</button>
-      </div>
-    </div>
-
-    <div class="status-bar">
-      <div class="status-indicator">
-        <span id="status-dot" class="dot"></span>
-        <span id="status-label">Fora da sessão</span>
-      </div>
-      <span id="feedback-msg" class="feedback-text"></span>
+    <div class="top-actions">
+      <button id="btn-copy-session" type="button" class="btn" onclick="copySessionUrl()">🔗 Copiar Link</button>
+      <button id="btn-session-toggle" type="button" class="btn btn-enter" onclick="toggleSessionConnection()">🎥 Entrar</button>
     </div>
   </section>
 
   <section class="card">
-    <span class="section-label">Câmeras na Sessão</span>
     <div id="video-grid" class="video-grid"></div>
   </section>
 
-  <section class="card">
-    <span class="section-label">Controles de Vídeo e Voz</span>
-    <div class="controls-panel">
-      <div class="meter-box">
-        <div class="meter-top">
-          <span>NÍVEL DO SEU MICROFONE</span>
-          <span id="meter-status">Mudo</span>
-        </div>
-        <div class="meter-track">
-          <div id="meter-bar" class="meter-fill"></div>
-        </div>
-      </div>
+  <div class="compact-controls" aria-label="Controles rápidos de vídeo e voz">
+    <button id="btn-mic" type="button" class="mini-ctrl-btn off" onclick="toggleMic()">
+      <span id="mic-icon">🔇</span>
+      <span id="mic-text">Mudo</span>
+    </button>
 
-      <button id="btn-ptt" type="button" class="ptt-button"
-        onmousedown="holdToTalk(event)" onmouseup="releaseToTalk(event)" onmouseleave="releaseToTalk(event)"
-        ontouchstart="holdToTalk(event)" ontouchend="releaseToTalk(event)" ontouchcancel="releaseToTalk(event)">
-        <span>🎙️</span>
-        <span id="ptt-text">Segure para Falar com Todos</span>
-      </button>
+    <button id="btn-ptt" type="button" class="mini-ctrl-btn"
+      onmousedown="holdToTalk(event)" onmouseup="releaseToTalk(event)" onmouseleave="releaseToTalk(event)"
+      ontouchstart="holdToTalk(event)" ontouchend="releaseToTalk(event)" ontouchcancel="releaseToTalk(event)">
+      <span>🎙️</span>
+      <span id="ptt-text">Falar</span>
+    </button>
 
-      <div class="toggles-grid">
-        <button id="btn-cam" type="button" class="toggle-card-btn enabled" onclick="toggleCamera()">
-          <span id="cam-icon">📹</span>
-          <span id="cam-text">Câmera Ligada</span>
-        </button>
+    <button id="btn-cam" type="button" class="mini-ctrl-btn on" onclick="toggleCamera()">
+      <span id="cam-icon">📹</span>
+      <span id="cam-text">Cam</span>
+    </button>
 
-        <button id="btn-switch-cam" type="button" class="toggle-card-btn" onclick="switchCameraFacing()">
-          <span>🔄</span>
-          <span>Trocar Câmera</span>
-        </button>
+    <button id="btn-switch-cam" type="button" class="mini-ctrl-btn" onclick="switchCameraFacing()">
+      <span>🔄</span>
+      <span>Girar</span>
+    </button>
 
-        <button id="btn-mic" type="button" class="toggle-card-btn muted" onclick="toggleMic()">
-          <span id="mic-icon">🔇</span>
-          <span id="mic-text">Microfone Mudo</span>
-        </button>
-
-        <button id="btn-speaker" type="button" class="toggle-card-btn enabled" onclick="toggleSpeaker()">
-          <span id="speaker-icon">🔊</span>
-          <span id="speaker-text">Áudio Ligado</span>
-        </button>
-      </div>
-    </div>
-  </section>
+    <button id="btn-speaker" type="button" class="mini-ctrl-btn on" onclick="toggleSpeaker()">
+      <span id="speaker-icon">🔊</span>
+      <span id="speaker-text">Som</span>
+    </button>
+  </div>
 </main>
 
 <script>
-const STORAGE_PREFIX = "video_conf_v3_";
-const DEFAULT_SESSION = "SESSAO-GERAL";
+const ROOM_STORAGE_PREFIX = "video_chamada_room_v6_";
+const HEARTBEAT_MS = 1200;
+const STALE_MS = 4500;
 
-function readStorage(key, fallback) {
-  try {
-    const val = window.localStorage.getItem(STORAGE_PREFIX + key);
-    return val !== null && val.trim() !== "" ? val.trim() : fallback;
-  } catch (e) {
-    return fallback;
-  }
-}
-
-function writeStorage(key, val) {
-  try {
-    window.localStorage.setItem(STORAGE_PREFIX + key, val);
-  } catch (e) {}
-}
-
-function cleanName(raw) {
-  return (raw || "").replace(/[ -  ]/g, "").trim().slice(0, 24);
-}
-
-function resolveInitialParams() {
-  let sessionCode = readStorage("code", DEFAULT_SESSION);
-  let participantName = readStorage("name", "");
-  let nameFromLink = false;
-
+function resolveSessionId() {
   try {
     const params = new URLSearchParams(window.location.search);
-    const qSession = (params.get("sessao") || params.get("session") || params.get("sala") || "").trim().toUpperCase();
-    const qName = cleanName(params.get("nome") || params.get("name") || params.get("usuario") || params.get("user") || "");
-
-    if (qSession) {
-      sessionCode = qSession;
-      writeStorage("code", qSession);
-    }
-    if (qName) {
-      participantName = qName;
-      nameFromLink = true;
-      writeStorage("name", qName);
-    }
+    const fromUrl = (params.get("sessao") || "").trim().toUpperCase();
+    if (fromUrl) return fromUrl;
   } catch (e) {}
-
-  if (!participantName) participantName = "Participante";
-  return { sessionCode, participantName, nameFromLink };
+  const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+  const timePart = Date.now().toString(36).slice(-4).toUpperCase();
+  return "SESS-" + timePart + rand;
 }
 
+const currentSession = resolveSessionId();
 const myPeerId = "vpeer_" + Math.random().toString(36).slice(2, 9);
-const initialParams = resolveInitialParams();
+const roomStorageKey = ROOM_STORAGE_PREFIX + currentSession;
 
-let currentSession = initialParams.sessionCode;
-let myName = initialParams.participantName;
-
+let myUserNumber = 0;
+let myName = "";
+let myJoinedAt = 0;
 let inSession = false;
 let micMuted = true;
 let cameraEnabled = true;
@@ -597,19 +390,142 @@ let speakerEnabled = true;
 let pttActive = false;
 
 let localMediaStream = null;
-let audioContext = null;
-let analyserNode = null;
-let meterTimerId = null;
 let sessionChannel = null;
+let heartbeatTimer = null;
 let renderScheduled = false;
 
-const sessionMembers = new Map();
+const participantsByPeer = new Map();
 const rtcPeers = new Map();
 
-const sessionInput = document.getElementById("session-input");
-const participantInput = document.getElementById("participant-input");
-sessionInput.value = currentSession;
-participantInput.value = myName;
+document.getElementById("session-badge").textContent = currentSession;
+
+function readRoomState() {
+  try {
+    const raw = window.localStorage.getItem(roomStorageKey);
+    if (!raw) return { counter: 0, peers: {} };
+    const parsed = JSON.parse(raw);
+    return {
+      counter: typeof parsed.counter === "number" ? parsed.counter : 0,
+      peers: parsed.peers && typeof parsed.peers === "object" ? parsed.peers : {}
+    };
+  } catch (e) {
+    return { counter: 0, peers: {} };
+  }
+}
+
+function writeRoomState(state) {
+  try {
+    window.localStorage.setItem(roomStorageKey, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function pruneStalePeers(state) {
+  const now = Date.now();
+  let changed = false;
+  Object.keys(state.peers).forEach(peerId => {
+    const entry = state.peers[peerId];
+    if (!entry || (now - (entry.lastSeen || 0)) > STALE_MS) {
+      delete state.peers[peerId];
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+function registerSelfInRoom() {
+  const state = readRoomState();
+  pruneStalePeers(state);
+
+  const existingSelf = state.peers[myPeerId];
+  let userNumber = existingSelf && existingSelf.userNumber ? existingSelf.userNumber : 0;
+
+  if (!userNumber) {
+    const usedNumbers = new Set(
+      Object.values(state.peers)
+        .map(p => p && p.userNumber)
+        .filter(n => typeof n === "number" && n > 0)
+    );
+    state.counter = (state.counter || 0) + 1;
+    let candidate = state.counter;
+    while (usedNumbers.has(candidate)) {
+      candidate += 1;
+      state.counter = candidate;
+    }
+    userNumber = candidate;
+  }
+
+  myUserNumber = userNumber;
+  myName = "Usuário " + myUserNumber;
+  if (!myJoinedAt) myJoinedAt = existingSelf && existingSelf.joinedAt ? existingSelf.joinedAt : Date.now();
+
+  state.peers[myPeerId] = {
+    id: myPeerId,
+    userNumber: myUserNumber,
+    name: myName,
+    joinedAt: myJoinedAt,
+    lastSeen: Date.now(),
+    muted: micMuted,
+    cameraOn: cameraEnabled,
+    speaking: !micMuted
+  };
+
+  writeRoomState(state);
+  syncParticipantsFromRoomState(state);
+}
+
+function removeSelfFromRoom() {
+  const state = readRoomState();
+  if (state.peers[myPeerId]) {
+    delete state.peers[myPeerId];
+    writeRoomState(state);
+  }
+}
+
+function syncParticipantsFromRoomState(stateOverride) {
+  const state = stateOverride || readRoomState();
+  const staleRemoved = pruneStalePeers(state);
+  if (staleRemoved) writeRoomState(state);
+
+  const activeIds = new Set(Object.keys(state.peers));
+
+  participantsByPeer.forEach((_, peerId) => {
+    if (!activeIds.has(peerId)) {
+      participantsByPeer.delete(peerId);
+      const pc = rtcPeers.get(peerId);
+      if (pc) {
+        try { pc.close(); } catch (e) {}
+        rtcPeers.delete(peerId);
+      }
+    }
+  });
+
+  Object.values(state.peers).forEach(entry => {
+    if (!entry || !entry.id) return;
+    const isLocal = entry.id === myPeerId;
+    const prev = participantsByPeer.get(entry.id) || {};
+    participantsByPeer.set(entry.id, {
+      ...prev,
+      id: entry.id,
+      userNumber: entry.userNumber,
+      name: "Usuário " + entry.userNumber,
+      joinedAt: entry.joinedAt || Date.now(),
+      muted: isLocal ? micMuted : Boolean(entry.muted),
+      cameraOn: isLocal ? cameraEnabled : (entry.cameraOn !== undefined ? Boolean(entry.cameraOn) : true),
+      speaking: isLocal ? !micMuted : Boolean(entry.speaking),
+      stream: isLocal ? localMediaStream : (prev.stream || null),
+      isLocal
+    });
+  });
+
+  scheduleRender();
+}
+
+function getOrderedParticipants() {
+  return Array.from(participantsByPeer.values()).sort((a, b) => {
+    if (a.userNumber !== b.userNumber) return a.userNumber - b.userNumber;
+    return a.joinedAt - b.joinedAt;
+  });
+}
 
 function scheduleRender() {
   if (renderScheduled) return;
@@ -620,136 +536,81 @@ function scheduleRender() {
   });
 }
 
-function setFeedback(text) {
-  const el = document.getElementById("feedback-msg");
-  if (el) el.textContent = text || "";
-}
-
-function refreshSessionBadge() {
-  const badge = document.getElementById("session-badge");
-  if (badge) badge.textContent = `Sessão: ${currentSession}`;
-}
-
-function updateSessionSettings() {
-  const nextSession = (sessionInput.value || DEFAULT_SESSION).trim().toUpperCase().replace(/\s+/g, "-");
-  const nextName = cleanName(participantInput.value) || "Participante";
-
-  sessionInput.value = nextSession;
-  participantInput.value = nextName;
-  writeStorage("code", nextSession);
-  writeStorage("name", nextName);
-
-  const sessionChanged = nextSession !== currentSession;
-  currentSession = nextSession;
-  myName = nextName;
-  refreshSessionBadge();
-
-  if (inSession) {
-    if (sessionChanged) {
-      leaveSession(false);
-      joinSession();
-      setFeedback(`Conectado à sessão ${currentSession}`);
-    } else {
-      broadcastEvent({ type: "update", name: myName, muted: micMuted, cameraOn: cameraEnabled, speaking: !micMuted });
-      scheduleRender();
-      setFeedback("Nome atualizado");
-    }
-  } else {
-    scheduleRender();
-  }
-}
-
 function copySessionUrl() {
   const base = window.location.href.split("?")[0];
   const url = new URL(base);
   url.searchParams.set("sessao", currentSession);
-  if (myName && myName !== "Participante") {
-    url.searchParams.set("nome", myName);
-  }
   const shareUrl = url.toString();
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      setFeedback("Link copiado!");
-    }).catch(() => {
-      setFeedback(shareUrl);
-    });
-  } else {
-    setFeedback(shareUrl);
+    navigator.clipboard.writeText(shareUrl).catch(() => {});
   }
 }
 
 function updateSessionUI() {
-  const dot = document.getElementById("status-dot");
-  const label = document.getElementById("status-label");
   const btn = document.getElementById("btn-session-toggle");
-
   if (inSession) {
-    dot.className = "dot active";
-    label.textContent = `Conectado • ${currentSession}`;
     btn.className = "btn btn-leave";
-    btn.textContent = "📴 Sair da Sessão";
+    btn.textContent = "📴 Sair";
   } else {
-    dot.className = "dot";
-    label.textContent = `Fora da sessão (${currentSession})`;
     btn.className = "btn btn-enter";
-    btn.textContent = "🎥 Entrar na Sessão";
+    btn.textContent = "🎥 Entrar";
   }
 }
 
-function updateMediaTracksState() {
+function updateControlsUI() {
+  const micBtn = document.getElementById("btn-mic");
+  document.getElementById("mic-icon").textContent = micMuted ? "🔇" : "🎙️";
+  document.getElementById("mic-text").textContent = micMuted ? "Mudo" : "Mic";
+  micBtn.className = "mini-ctrl-btn " + (micMuted ? "off" : "on");
+
+  const camBtn = document.getElementById("btn-cam");
+  document.getElementById("cam-icon").textContent = cameraEnabled ? "📹" : "🚫";
+  document.getElementById("cam-text").textContent = cameraEnabled ? "Cam" : "Off";
+  camBtn.className = "mini-ctrl-btn " + (cameraEnabled ? "on" : "off");
+
+  const spkBtn = document.getElementById("btn-speaker");
+  document.getElementById("speaker-icon").textContent = speakerEnabled ? "🔊" : "🔈";
+  document.getElementById("speaker-text").textContent = speakerEnabled ? "Som" : "Mudo";
+  spkBtn.className = "mini-ctrl-btn " + (speakerEnabled ? "on" : "off");
+
+  const pttBtn = document.getElementById("btn-ptt");
+  pttBtn.className = "mini-ctrl-btn" + (pttActive ? " ptt-active" : "");
+  document.getElementById("ptt-text").textContent = pttActive ? "Falando" : "Falar";
+}
+
+function applyMediaTrackStates() {
   if (localMediaStream) {
     localMediaStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
     localMediaStream.getVideoTracks().forEach(t => { t.enabled = cameraEnabled; });
   }
-
-  const micBtn = document.getElementById("btn-mic");
-  document.getElementById("mic-icon").textContent = micMuted ? "🔇" : "🎙️";
-  document.getElementById("mic-text").textContent = micMuted ? "Microfone Mudo" : "Microfone Aberto";
-  micBtn.className = "toggle-card-btn " + (micMuted ? "muted" : "enabled");
-
-  const camBtn = document.getElementById("btn-cam");
-  document.getElementById("cam-icon").textContent = cameraEnabled ? "📹" : "🚫";
-  document.getElementById("cam-text").textContent = cameraEnabled ? "Câmera Ligada" : "Câmera Desligada";
-  camBtn.className = "toggle-card-btn " + (cameraEnabled ? "enabled" : "muted");
-
+  updateControlsUI();
   if (inSession) {
+    registerSelfInRoom();
     broadcastEvent({
       type: "update",
-      name: myName,
       muted: micMuted,
       cameraOn: cameraEnabled,
       speaking: !micMuted
     });
   }
-  scheduleRender();
 }
 
 function toggleMic() {
-  if (!inSession) {
-    setFeedback("Entre na sessão primeiro.");
-    return;
-  }
+  if (!inSession) return;
   micMuted = !micMuted;
-  updateMediaTracksState();
+  applyMediaTrackStates();
 }
 
 function toggleCamera() {
-  if (!inSession) {
-    setFeedback("Entre na sessão primeiro.");
-    return;
-  }
+  if (!inSession) return;
   cameraEnabled = !cameraEnabled;
-  updateMediaTracksState();
+  applyMediaTrackStates();
 }
 
 async function switchCameraFacing() {
-  if (!inSession) {
-    setFeedback("Entre na sessão primeiro.");
-    return;
-  }
+  if (!inSession) return;
   facingMode = facingMode === "user" ? "environment" : "user";
   await setupLocalMedia(true);
-  setFeedback(facingMode === "user" ? "Câmera frontal" : "Câmera traseira");
 }
 
 function holdToTalk(ev) {
@@ -757,9 +618,7 @@ function holdToTalk(ev) {
   if (!inSession) return;
   pttActive = true;
   micMuted = false;
-  document.getElementById("btn-ptt").classList.add("live-speaking");
-  document.getElementById("ptt-text").textContent = "Falando... solte para mutar";
-  updateMediaTracksState();
+  applyMediaTrackStates();
 }
 
 function releaseToTalk(ev) {
@@ -767,102 +626,15 @@ function releaseToTalk(ev) {
   if (!pttActive) return;
   pttActive = false;
   micMuted = true;
-  document.getElementById("btn-ptt").classList.remove("live-speaking");
-  document.getElementById("ptt-text").textContent = "Segure para Falar com Todos";
-  updateMediaTracksState();
+  applyMediaTrackStates();
 }
 
 function toggleSpeaker() {
   speakerEnabled = !speakerEnabled;
-  const btn = document.getElementById("btn-speaker");
-  document.getElementById("speaker-icon").textContent = speakerEnabled ? "🔊" : "🔈";
-  document.getElementById("speaker-text").textContent = speakerEnabled ? "Áudio Ligado" : "Áudio Mudo";
-  btn.className = "toggle-card-btn " + (speakerEnabled ? "enabled" : "muted");
-
+  updateControlsUI();
   document.querySelectorAll("video[data-remote='true']").forEach(vid => {
     vid.muted = !speakerEnabled;
   });
-}
-
-async function setupLocalMedia(replacingStream = false) {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setFeedback("Mídia indisponível neste navegador.");
-    return;
-  }
-
-  try {
-    const newStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 360 } }
-    });
-
-    newStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
-    newStream.getVideoTracks().forEach(t => { t.enabled = cameraEnabled; });
-
-    if (replacingStream && localMediaStream) {
-      const newVideoTrack = newStream.getVideoTracks()[0];
-      const newAudioTrack = newStream.getAudioTracks()[0];
-      rtcPeers.forEach(pc => {
-        pc.getSenders().forEach(sender => {
-          if (sender.track && sender.track.kind === "video" && newVideoTrack) {
-            sender.replaceTrack(newVideoTrack).catch(() => {});
-          }
-          if (sender.track && sender.track.kind === "audio" && newAudioTrack) {
-            sender.replaceTrack(newAudioTrack).catch(() => {});
-          }
-        });
-      });
-      localMediaStream.getTracks().forEach(t => t.stop());
-    }
-
-    localMediaStream = newStream;
-    attachAudioAnalyser(localMediaStream);
-    scheduleRender();
-  } catch (err) {
-    cameraEnabled = false;
-    updateMediaTracksState();
-    setFeedback("Sem permissão de câmera/microfone.");
-  }
-}
-
-function attachAudioAnalyser(stream) {
-  if (audioContext) {
-    try { audioContext.close(); } catch (e) {}
-    audioContext = null;
-    analyserNode = null;
-  }
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx || !stream) return;
-  try {
-    audioContext = new Ctx();
-    const src = audioContext.createMediaStreamSource(stream);
-    analyserNode = audioContext.createAnalyser();
-    analyserNode.fftSize = 128;
-    src.connect(analyserNode);
-    startMeterInterval();
-  } catch (e) {}
-}
-
-function startMeterInterval() {
-  if (meterTimerId) clearInterval(meterTimerId);
-  const bins = new Uint8Array(analyserNode ? analyserNode.frequencyBinCount : 64);
-  const bar = document.getElementById("meter-bar");
-  const status = document.getElementById("meter-status");
-
-  meterTimerId = setInterval(() => {
-    if (!inSession || !analyserNode || micMuted) {
-      bar.style.width = "0%";
-      status.textContent = micMuted ? "Mudo" : "Aguardando";
-      return;
-    }
-    analyserNode.getByteFrequencyData(bins);
-    let total = 0;
-    for (let i = 0; i < bins.length; i++) total += bins[i];
-    const avg = total / bins.length;
-    const pct = Math.min(100, Math.round((avg / 110) * 100));
-    bar.style.width = pct + "%";
-    status.textContent = pct > 12 ? "Falando" : "Ativo";
-  }, 140);
 }
 
 function broadcastEvent(payload) {
@@ -870,12 +642,13 @@ function broadcastEvent(payload) {
   sessionChannel.postMessage({
     session: currentSession,
     fromId: myPeerId,
+    fromUserNumber: myUserNumber,
     fromName: myName,
     ...payload
   });
 }
 
-function ensurePeerConnection(remoteId, remoteName, makeOffer) {
+function ensurePeerConnection(remoteId, makeOffer) {
   if (rtcPeers.has(remoteId)) return rtcPeers.get(remoteId);
 
   const pc = new RTCPeerConnection({
@@ -889,11 +662,11 @@ function ensurePeerConnection(remoteId, remoteName, makeOffer) {
   pc.ontrack = event => {
     const stream = event.streams && event.streams[0];
     if (!stream) return;
-    const prev = sessionMembers.get(remoteId) || {
-      id: remoteId, name: remoteName, muted: false, cameraOn: true, speaking: false
-    };
-    sessionMembers.set(remoteId, { ...prev, stream });
-    scheduleRender();
+    const prev = participantsByPeer.get(remoteId);
+    if (prev) {
+      participantsByPeer.set(remoteId, { ...prev, stream });
+      scheduleRender();
+    }
   };
 
   pc.onicecandidate = event => {
@@ -920,51 +693,16 @@ async function onSessionMessage(msg) {
   if (msg.toId && msg.toId !== myPeerId) return;
 
   const remoteId = msg.fromId;
-  const remoteName = msg.fromName || "Participante";
 
-  if (msg.type === "join") {
-    const prev = sessionMembers.get(remoteId) || {};
-    sessionMembers.set(remoteId, {
-      ...prev,
-      id: remoteId,
-      name: remoteName,
-      muted: Boolean(msg.muted),
-      cameraOn: msg.cameraOn !== undefined ? Boolean(msg.cameraOn) : true,
-      speaking: Boolean(msg.speaking)
-    });
-    broadcastEvent({
-      type: "update",
-      toId: remoteId,
-      name: myName,
-      muted: micMuted,
-      cameraOn: cameraEnabled,
-      speaking: !micMuted
-    });
-    ensurePeerConnection(remoteId, remoteName, true);
-    scheduleRender();
-  } else if (msg.type === "update") {
-    const prev = sessionMembers.get(remoteId) || { id: remoteId, name: remoteName };
-    sessionMembers.set(remoteId, {
-      ...prev,
-      name: msg.name || remoteName,
-      muted: Boolean(msg.muted),
-      cameraOn: msg.cameraOn !== undefined ? Boolean(msg.cameraOn) : true,
-      speaking: Boolean(msg.speaking)
-    });
-    if (!rtcPeers.has(remoteId)) {
-      ensurePeerConnection(remoteId, msg.name || remoteName, false);
+  if (msg.type === "join" || msg.type === "roster" || msg.type === "update" || msg.type === "heartbeat") {
+    syncParticipantsFromRoomState();
+    if (!rtcPeers.has(remoteId) && msg.type !== "heartbeat") {
+      ensurePeerConnection(remoteId, msg.type === "join");
     }
-    scheduleRender();
   } else if (msg.type === "leave") {
-    sessionMembers.delete(remoteId);
-    const pc = rtcPeers.get(remoteId);
-    if (pc) {
-      pc.close();
-      rtcPeers.delete(remoteId);
-    }
-    scheduleRender();
+    syncParticipantsFromRoomState();
   } else if (msg.type === "offer" && msg.sdp) {
-    const pc = ensurePeerConnection(remoteId, remoteName, false);
+    const pc = ensurePeerConnection(remoteId, false);
     await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
@@ -980,40 +718,98 @@ async function onSessionMessage(msg) {
   }
 }
 
+async function setupLocalMedia(replacingStream = false) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  try {
+    const newStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 360 } }
+    });
+    newStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
+    newStream.getVideoTracks().forEach(t => { t.enabled = cameraEnabled; });
+
+    if (replacingStream && localMediaStream) {
+      const newVideoTrack = newStream.getVideoTracks()[0];
+      const newAudioTrack = newStream.getAudioTracks()[0];
+      rtcPeers.forEach(pc => {
+        pc.getSenders().forEach(sender => {
+          if (sender.track && sender.track.kind === "video" && newVideoTrack) {
+            sender.replaceTrack(newVideoTrack).catch(() => {});
+          }
+          if (sender.track && sender.track.kind === "audio" && newAudioTrack) {
+            sender.replaceTrack(newAudioTrack).catch(() => {});
+          }
+        });
+      });
+      localMediaStream.getTracks().forEach(t => t.stop());
+    }
+
+    localMediaStream = newStream;
+    registerSelfInRoom();
+  } catch (err) {
+    cameraEnabled = false;
+    registerSelfInRoom();
+  }
+}
+
+function startHeartbeat() {
+  stopHeartbeat();
+  heartbeatTimer = setInterval(() => {
+    if (!inSession) return;
+    registerSelfInRoom();
+    broadcastEvent({ type: "heartbeat" });
+  }, HEARTBEAT_MS);
+}
+
+function stopHeartbeat() {
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+}
+
 async function joinSession() {
   if (inSession) return;
   inSession = true;
-  updateSessionUI();
-  await setupLocalMedia(false);
+  cameraEnabled = true;
 
   if ("BroadcastChannel" in window) {
-    sessionChannel = new BroadcastChannel("video_conf_v3_" + currentSession);
+    sessionChannel = new BroadcastChannel("video_chamada_canal_" + currentSession);
     sessionChannel.onmessage = ev => onSessionMessage(ev.data);
   }
 
+  registerSelfInRoom();
+  updateSessionUI();
+  updateControlsUI();
+  startHeartbeat();
+
+  await setupLocalMedia(false);
+
   broadcastEvent({
     type: "join",
+    userNumber: myUserNumber,
     name: myName,
+    joinedAt: myJoinedAt,
     muted: micMuted,
     cameraOn: cameraEnabled,
     speaking: !micMuted
   });
-
-  scheduleRender();
-  setFeedback(`Conectado à sessão ${currentSession}`);
 }
 
 function leaveSession(notifyPeers = true) {
   if (!inSession) return;
+  stopHeartbeat();
+  removeSelfFromRoom();
   if (notifyPeers) broadcastEvent({ type: "leave", name: myName });
   inSession = false;
   pttActive = false;
-  document.getElementById("btn-ptt").classList.remove("live-speaking");
-  document.getElementById("ptt-text").textContent = "Segure para Falar com Todos";
+  myUserNumber = 0;
+  myName = "";
+  myJoinedAt = 0;
 
   rtcPeers.forEach(pc => { try { pc.close(); } catch (e) {} });
   rtcPeers.clear();
-  sessionMembers.clear();
+  participantsByPeer.clear();
 
   if (sessionChannel) {
     try { sessionChannel.close(); } catch (e) {}
@@ -1023,24 +819,15 @@ function leaveSession(notifyPeers = true) {
     localMediaStream.getTracks().forEach(t => t.stop());
     localMediaStream = null;
   }
-  if (audioContext) {
-    try { audioContext.close(); } catch (e) {}
-    audioContext = null;
-    analyserNode = null;
-  }
-  if (meterTimerId) {
-    clearInterval(meterTimerId);
-    meterTimerId = null;
-  }
 
   updateSessionUI();
+  updateControlsUI();
   scheduleRender();
 }
 
 function toggleSessionConnection() {
   if (inSession) {
     leaveSession(true);
-    setFeedback("Você saiu da sessão");
   } else {
     joinSession();
   }
@@ -1062,10 +849,10 @@ function createTileElement(item) {
     vid.play().catch(() => {});
     tile.appendChild(vid);
   } else {
-    const initial = (item.name || "P").trim().charAt(0).toUpperCase() || "P";
+    const code = item.userNumber ? "U" + item.userNumber : "U";
     const ph = document.createElement("div");
     ph.className = "video-placeholder";
-    ph.innerHTML = `<div class="avatar-circle">${initial}</div><div>${item.cameraOn ? "Aguardando vídeo..." : "Câmera desligada"}</div>`;
+    ph.innerHTML = `<div class="avatar-circle">${code}</div>`;
     tile.appendChild(ph);
   }
 
@@ -1074,8 +861,8 @@ function createTileElement(item) {
   overlay.innerHTML = `
     <span class="video-name-label">${item.name}</span>
     <span class="video-badges">
-      <span class="mini-badge ${item.cameraOn ? "on" : "off"}">${item.cameraOn ? "📹 ON" : "🚫 OFF"}</span>
-      <span class="mini-badge ${item.muted ? "off" : "on"}">${isSpeaking ? "🎙️ Falando" : (item.muted ? "🔇 Mudo" : "🎙️ ON")}</span>
+      <span class="mini-badge ${item.cameraOn ? "on" : "off"}">${item.cameraOn ? "ON" : "OFF"}</span>
+      <span class="mini-badge ${item.muted ? "off" : "on"}">${item.muted ? "MUDO" : "ON"}</span>
     </span>
   `;
   tile.appendChild(overlay);
@@ -1087,49 +874,26 @@ function renderVideoGrid() {
   if (!grid) return;
 
   const fragment = document.createDocumentFragment();
+  const ordered = getOrderedParticipants();
 
-  if (!inSession) {
-    const emptyTile = document.createElement("div");
-    emptyTile.className = "video-tile";
-    emptyTile.innerHTML = `
-      <div class="video-placeholder">
-        <div class="avatar-circle">🎥</div>
-        <div style="font-weight:700; color:#e2e8f0;">Sessão desconectada</div>
-        <div style="font-size:12px;">Clique em "Entrar na Sessão" para abrir sua câmera.</div>
-      </div>
-    `;
-    fragment.appendChild(emptyTile);
-  } else {
-    fragment.appendChild(createTileElement({
-      id: myPeerId,
-      name: `${myName} (Você)`,
-      muted: micMuted,
-      cameraOn: cameraEnabled,
-      speaking: !micMuted,
-      stream: localMediaStream,
-      isLocal: true
-    }));
-
-    sessionMembers.forEach(member => {
-      fragment.appendChild(createTileElement({ ...member, isLocal: false }));
-    });
-  }
+  ordered.forEach(item => {
+    fragment.appendChild(createTileElement(item));
+  });
 
   grid.replaceChildren(fragment);
 }
 
+window.addEventListener("storage", ev => {
+  if (inSession && ev.key === roomStorageKey) {
+    syncParticipantsFromRoomState();
+  }
+});
+
 window.addEventListener("beforeunload", () => leaveSession(true));
 
-refreshSessionBadge();
 updateSessionUI();
-updateMediaTracksState();
+updateControlsUI();
 renderVideoGrid();
-
-if (initialParams.nameFromLink) {
-  setFeedback(`Nome "${myName}" preenchido pelo link`);
-} else if (readStorage("name", "") !== "") {
-  setFeedback(`Nome "${myName}" recuperado`);
-}
 </script>
 </body>
 </html>
