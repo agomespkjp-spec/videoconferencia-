@@ -104,6 +104,37 @@ dialog::backdrop{background:rgba(5,15,30,.6)}
 .resultado{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--linha);border-radius:12px;padding:12px;margin-top:10px}
 .resultado span{flex:1 1 220px}
 @media print{.modos{display:none}}
+</style><style>
+/* PDF compacto em uma página A4 (só na impressão) */
+@page{size:A4 portrait;margin:8mm}
+@media print{
+html,body{background:#fff}
+body{font-size:11px;line-height:1.25}
+main{margin:0;padding:0;max-width:none}
+.links,.gh,#status,dialog{display:none!important}
+header{padding-bottom:4px;border-bottom-width:3px}
+h1{font-size:17px}header p{margin:0;font-size:10px}
+.cartao{margin:0;padding:0;border:0}
+h2{font-size:12px;margin:8px 0 3px}
+input,select,textarea{font-size:11px;min-height:0;height:21px;margin:0;padding:1px 5px;border-radius:3px}
+label{font-size:9px}
+#form .grade{grid-template-columns:repeat(12,minmax(0,1fr));gap:3px 6px}
+#form .grade>label{grid-column:span 4}
+#form .grade>label:has(#cliente),#form .grade>label:has(#end),#form .grade>label:has(#pag),#form .grade>label:has(#transp){grid-column:span 6}
+#form .grade>label:has(#cnpj),#form .grade>label:has(#insc),#form .grade>label:has(#comprador){grid-column:span 3}
+#form .grade>label:has(#cidade){grid-column:span 4}
+#form .grade>label:has(#email){grid-column:span 5}
+#form .grade>label:has(#cep),#form .grade>label:has(#tel),#form .grade>label:has(#fax){grid-column:span 2}
+#form .item{grid-template-columns:minmax(0,4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.4fr);gap:5px;padding:2px 0;margin:0;border:0;border-bottom:1px solid var(--linha);border-radius:0}
+#form .item .prod{grid-column:auto}
+/* títulos das colunas só na primeira linha */
+#form .item:not(:first-child) label{font-size:0}
+#form .item output{min-height:0;height:21px;font-size:11px}
+.totais{margin:6px 0 0 auto;max-width:280px}
+.totais div{padding:1px 0}.totais input{width:100px}
+.final{font-size:14px;margin:2px 0 0;padding-top:3px!important;border-top:2px solid var(--azul)}
+.assinaturas{margin-top:34px;break-inside:avoid;font-size:10px}
+}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
