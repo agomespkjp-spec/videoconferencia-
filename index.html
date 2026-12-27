@@ -165,7 +165,6 @@ dialog::backdrop{background:rgba(5,15,30,.6)}
 <label>Telefone<input id="tel" type="tel"></label><label>Fax<input id="fax"></label><label>Condição de pagamento<input id="pag"></label>
 <label>Transportadora<input id="transp"></label>
 </div>
-<p><button type="button" id="salvarCliente">Salvar cliente</button></p>
 
 </section>
 <section class="cartao">
@@ -254,9 +253,10 @@ function novaLinha(){
 }
 const hoje=()=>{const n=new Date(); $("data").value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
 $("add").onclick=novaLinha;
+function limparTela(){ $("form").reset(); $("itens").innerHTML=""; novaLinha(); hoje(); }
 $("form").oninput=somar;
 $("form").onsubmit=e=>{e.preventDefault(); window.print();};
-$("limpar").onclick=()=>{ if(confirm(`Apagar todos os dados deste ${modo}?`)){$("form").reset(); $("itens").innerHTML=""; novaLinha(); hoje(); $("status").textContent="";} };
+$("limpar").onclick=()=>{ if(confirm(`Apagar todos os dados deste ${modo}?`)){limparTela(); $("status").textContent="";} };
 hoje(); novaLinha();
 
 /* ===== Pedido ou rascunho ===== */
@@ -328,16 +328,6 @@ function acao(id,fn,precisa=true){
   };
 }
 acao("conectar",conectar,false);
-acao("salvarCliente",async()=>{
-  const nome=$("cliente").value.trim(); if(!nome) throw new Error("Informe a razão social.");
-  const atual=await ler("clientes.json"), lista=atual.dados||[];
-  const novo={cliente:nome}; CAMPOS.forEach(k=>novo[k]=$(k).value.trim());
-  const i=lista.findIndex(c=>c.cliente.toLowerCase()===nome.toLowerCase());
-  if(i<0) lista.push(novo); else lista[i]=novo;
-  lista.sort((a,b)=>a.cliente.localeCompare(b.cliente,"pt-BR"));
-  await gravar("clientes.json",lista,atual.sha);
-  CLIENTES=lista; listarClientes(); avisar("Cliente salvo."); alert("Cliente salvo.");
-});
 async function alterarCliente(excluir){
   const antigo=$("escolhido").value; if(excluir&&!antigo) throw new Error("Escolha um cliente.");
   const novo={}; ["cliente",...CAMPOS].forEach(k=>novo[k]=$("ed_"+k).value.trim());
@@ -385,7 +375,8 @@ acao("salvarPedido",async()=>{
   const cliente={cliente:$("cliente").value.trim()}; CAMPOS.forEach(k=>cliente[k]=$(k).value.trim());
   const mercadorias=Math.round(itens.reduce((a,i)=>a+i.total,0)*100)/100, ipi=+$("ipi").value||0;
   await gravar(arquivo,{tipo,numero:num,pedidoCliente:$("pedcli").value,data:$("data").value,frete:"CIF",cliente,itens,mercadorias,ipi,total:Math.round((mercadorias+ipi)*100)/100},atual.sha);
-  $("num").value=num; avisar(`${Nome} ${num} salvo.`); alert(`${Nome} ${num} salvo no GitHub.`);
+  avisar(`${Nome} ${num} salvo.`); alert(`${Nome} ${num} salvo no GitHub.`);
+  limparTela(); window.scrollTo(0,0);
 });
 $("esquecer").onclick=()=>{ guardar.gravar("gh_token",""); $("token").value=""; conectado=false; avisar("Token apagado deste aparelho."); };
 // mostra só um assunto por vez: "form" é o pedido
