@@ -90,6 +90,7 @@ input,select,textarea{font-size:16px}
 
 <details class="gh" id="clientesPainel"><summary>Editar clientes</summary>
 <label>Cliente para editar (ou deixe em "Novo cliente")<select id="escolhido"></select></label>
+<p><button type="button" id="novoCliente">+ Novo cliente</button></p>
 <div class="grade" id="camposCliente"></div>
 <p><button type="button" id="gravarEdicao">Salvar cliente</button> <button type="button" id="excluirCliente">Excluir cliente</button></p>
 </details>
@@ -164,7 +165,9 @@ function mostrarCliente(){
   i.id="ed_"+k; l.append(k==="cliente"?"Razão social":$(k).parentElement.textContent.trim(),i);
   $("camposCliente").append(l);
 });
-$("escolhido").onchange=mostrarCliente;
+function digitarNovo(){ $("escolhido").value=""; mostrarCliente(); $("ed_cliente").focus(); }
+$("novoCliente").onclick=digitarNovo; // o toque no botão permite abrir o teclado
+$("escolhido").onchange=()=>{ mostrarCliente(); if(!$("escolhido").value) $("ed_cliente").focus(); };
 // acha o cliente mesmo com maiúsculas ou espaços diferentes
 const chave=t=>t.trim().toLocaleLowerCase("pt-BR");
 function preencherCliente(){
