@@ -99,11 +99,16 @@ button:active{transform:scale(.98)}
 dialog{border:0;border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(5,15,30,.6)}
 }
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.modos button[aria-pressed=true]{background:var(--azul);color:var(--sobre,#fff)}
+.resultado{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--linha);border-radius:12px;padding:12px;margin-top:10px}
+.resultado span{flex:1 1 220px}
+@media print{.modos{display:none}}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
 <p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p></header>
-<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel">Editar pedidos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button></nav>
+<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Editar pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Editar rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button></nav>
 
 <details class="gh" id="conexao"><summary>Conexão com o GitHub</summary>
 <div class="grade">
@@ -127,9 +132,14 @@ dialog::backdrop{background:rgba(5,15,30,.6)}
 <p><button type="button" id="gravarEdicao">Salvar cliente</button> <button type="button" id="excluirCliente">Excluir cliente</button></p>
 </details>
 
-<details class="gh" id="pedidosPainel"><summary>Editar pedidos</summary>
-<label>Pedido<select id="pedidoEscolhido"></select></label>
-<p><button type="button" id="abrirPedido">Abrir para editar</button> <button type="button" id="excluirPedido">Excluir pedido</button></p>
+<details class="gh" id="pedidosPainel"><summary id="tituloBusca">Editar pedidos</summary>
+<div class="grade">
+<label>Buscar por número<input id="buscaNum" inputmode="numeric" placeholder="Ex.: 12"></label>
+<label>Mês<select id="buscaMes"></select></label>
+<label>Ano<select id="buscaAno"></select></label>
+</div>
+<p id="contagem" role="status"></p>
+<div id="resultados"></div>
 </details>
 <dialog id="senhaJanela"><form method="dialog" id="senhaForm">
 <label>Senha<input type="password" id="senha" inputmode="numeric" autocomplete="off"></label>
@@ -137,10 +147,11 @@ dialog::backdrop{background:rgba(5,15,30,.6)}
 </form></dialog>
 
 <form id="form">
+<div class="modos"><button type="button" data-modo="pedido" aria-pressed="true">Pedido</button><button type="button" data-modo="rascunho" aria-pressed="false">Rascunho</button></div>
 <section class="cartao">
-<h2>Pedido</h2>
+<h2 id="tituloModo">Pedido</h2>
 <div class="grade">
-<label>Nº do pedido (vazio = automático)<input id="num" inputmode="numeric"></label><label>Pedido do cliente<input id="pedcli"></label><label>Data<input type="date" id="data"></label>
+<label><span id="rotuloNum">Nº do pedido (vazio = automático)</span><input id="num" inputmode="numeric"></label><label>Pedido do cliente<input id="pedcli"></label><label>Data<input type="date" id="data"></label>
 </div>
 </section>
 <section class="cartao">
@@ -245,8 +256,22 @@ const hoje=()=>{const n=new Date(); $("data").value=new Date(n-n.getTimezoneOffs
 $("add").onclick=novaLinha;
 $("form").oninput=somar;
 $("form").onsubmit=e=>{e.preventDefault(); window.print();};
-$("limpar").onclick=()=>{ if(confirm("Apagar todos os dados deste pedido?")){$("form").reset(); $("itens").innerHTML=""; novaLinha(); hoje(); $("status").textContent="";} };
+$("limpar").onclick=()=>{ if(confirm(`Apagar todos os dados deste ${modo}?`)){$("form").reset(); $("itens").innerHTML=""; novaLinha(); hoje(); $("status").textContent="";} };
 hoje(); novaLinha();
+
+/* ===== Pedido ou rascunho ===== */
+const TIPOS={pedido:{Nome:"Pedido",pasta:"pedidos"},rascunho:{Nome:"Rascunho",pasta:"rascunhos"}};
+let modo="pedido", tipoBusca="pedido", LISTA=[];
+function usarModo(m){
+  modo=m;
+  document.querySelectorAll("[data-modo]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.modo===m));
+  $("tituloModo").textContent=TIPOS[m].Nome;
+  $("rotuloNum").textContent=`Nº do ${m} (vazio = automático)`;
+  $("salvarPedido").textContent=`Salvar ${m} no GitHub`;
+  $("limpar").textContent=`Limpar ${m}`;
+}
+// ao trocar de modo, o número sai para não gravar por cima de outro
+document.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>{ if(b.dataset.modo!==modo){ $("num").value=""; usarModo(b.dataset.modo); $("status").textContent=""; } });
 
 /* ===== GitHub ===== */
 const avisar=t=>$("status").textContent=t;
@@ -341,6 +366,7 @@ acao("salvarProdutos",async()=>{
   PRODUTOS=novos.map(x=>[x.descricao,x.preco,x.codigo]); refazerItens(); avisar("Produtos salvos."); alert("Produtos salvos.");
 });
 acao("salvarPedido",async()=>{
+  const tipo=modo, {Nome,pasta}=TIPOS[tipo];
   if(!$("cliente").value.trim()) throw new Error("Informe o cliente.");
   const itens=[...document.querySelectorAll(".item")].filter(l=>l.querySelector("select").value!=="").map(l=>{
     const quantidade=+l.querySelector(".qtd").value, preco=+l.querySelector(".preco").value;
@@ -350,16 +376,16 @@ acao("salvarPedido",async()=>{
   let num=$("num").value.replace(/\D/g,"");
   if(!num){
     let arquivos=[];
-    try{ arquivos=await api("/contents/pedidos"); }catch(e){ if(e.status!==404) throw e; }
+    try{ arquivos=await api("/contents/"+pasta); }catch(e){ if(e.status!==404) throw e; }
     num=String(Math.max(0,...arquivos.map(a=>+(a.name.match(/\d+/)||[0])[0]))+1);
   }
   num=num.padStart(4,"0");
-  const arquivo=`pedidos/pedido-${num}.json`, atual=await ler(arquivo);
-  if(atual.sha&&!confirm(`O pedido ${num} já existe. Substituir?`)){ avisar("Pedido não salvo."); return; }
+  const arquivo=`${pasta}/${tipo}-${num}.json`, atual=await ler(arquivo);
+  if(atual.sha&&!confirm(`O ${tipo} ${num} já existe. Substituir?`)){ avisar(`${Nome} não salvo.`); return; }
   const cliente={cliente:$("cliente").value.trim()}; CAMPOS.forEach(k=>cliente[k]=$(k).value.trim());
   const mercadorias=Math.round(itens.reduce((a,i)=>a+i.total,0)*100)/100, ipi=+$("ipi").value||0;
-  await gravar(arquivo,{numero:num,pedidoCliente:$("pedcli").value,data:$("data").value,frete:"CIF",cliente,itens,mercadorias,ipi,total:Math.round((mercadorias+ipi)*100)/100},atual.sha);
-  $("num").value=num; avisar(`Pedido ${num} salvo.`); alert(`Pedido ${num} salvo no GitHub.`);
+  await gravar(arquivo,{tipo,numero:num,pedidoCliente:$("pedcli").value,data:$("data").value,frete:"CIF",cliente,itens,mercadorias,ipi,total:Math.round((mercadorias+ipi)*100)/100},atual.sha);
+  $("num").value=num; avisar(`${Nome} ${num} salvo.`); alert(`${Nome} ${num} salvo no GitHub.`);
 });
 $("esquecer").onclick=()=>{ guardar.gravar("gh_token",""); $("token").value=""; conectado=false; avisar("Token apagado deste aparelho."); };
 // mostra só um assunto por vez: "form" é o pedido
@@ -376,24 +402,56 @@ $("senhaJanela").onclose=async()=>{
   const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
   if(h==="b73cab437fd7b975039d07fae0eeff78c6007ae9062da787a3bbfe9c0bd750a1") mostrar("conexao"); else alert("Senha incorreta.");
 };
+const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+$("buscaMes").add(new Option("Ano todo",""));
+MESES.forEach((m,i)=>$("buscaMes").add(new Option(m,String(i+1).padStart(2,"0"))));
+const lidos=new Map(); // não baixa de novo o que não mudou
 async function listarPedidos(){
+  const tipo=tipoBusca, {pasta}=TIPOS[tipo];
+  LISTA=[]; $("resultados").replaceChildren(); $("contagem").textContent="Carregando...";
   let arquivos=[];
-  try{ arquivos=await api("/contents/pedidos"); }catch(e){ if(e.status!==404) throw e; }
-  const nomes=arquivos.map(a=>a.name).filter(n=>/^pedido-\d+\.json$/.test(n)).sort().reverse();
-  const opcoes=await Promise.all(nomes.map(async n=>{
-    const d=(await ler("pedidos/"+n)).dados;
-    return new Option(`${d.numero} - ${d.cliente.cliente} - ${d.data.split("-").reverse().join("/")}`,n);
+  try{ arquivos=await api("/contents/"+pasta); }catch(e){ if(e.status!==404) throw e; }
+  arquivos=arquivos.filter(a=>new RegExp(`^${tipo}-\\d+\\.json$`).test(a.name));
+  const lista=[];
+  for(let i=0;i<arquivos.length;i+=8){
+    await Promise.all(arquivos.slice(i,i+8).map(async a=>{
+      if(!lidos.has(a.sha)) lidos.set(a.sha,(await ler(`${pasta}/${a.name}`)).dados);
+      lista.push({arquivo:`${pasta}/${a.name}`,d:lidos.get(a.sha)});
+    }));
+  }
+  if(tipo!==tipoBusca) return;
+  LISTA=lista.sort((a,b)=>(b.d.data+b.d.numero).localeCompare(a.d.data+a.d.numero));
+  const atual=String(new Date().getFullYear());
+  const anos=[...new Set([atual,...LISTA.map(x=>x.d.data.slice(0,4)).filter(Boolean)])].sort().reverse();
+  const antes=$("buscaAno").value;
+  $("buscaAno").replaceChildren(...anos.map(a=>new Option(a,a)));
+  $("buscaAno").value=anos.includes(antes)?antes:atual;
+  filtrar();
+}
+function filtrar(){
+  const n=$("buscaNum").value.replace(/\D/g,""), mes=$("buscaMes").value, ano=$("buscaAno").value;
+  // a busca por número procura em todos os meses e anos
+  const achados=LISTA.filter(({d})=>n?+d.numero===+n:d.data.slice(0,4)===ano&&(!mes||d.data.slice(5,7)===mes));
+  $("contagem").textContent=achados.length?`${achados.length} encontrado(s) · ${moeda(achados.reduce((t,x)=>t+x.d.total,0))}`:`Nenhum ${tipoBusca} encontrado.`;
+  $("resultados").replaceChildren(...achados.map(x=>{
+    const l=document.createElement("div"), t=document.createElement("span"), abrir=document.createElement("button"), del=document.createElement("button");
+    l.className="resultado"; t.textContent=`Nº ${x.d.numero} · ${x.d.cliente.cliente} · ${x.d.data.split("-").reverse().join("/")} · ${moeda(x.d.total)}`;
+    abrir.type=del.type="button"; abrir.textContent="Abrir"; del.textContent="Excluir";
+    abrir.onclick=()=>tentar(abrir,()=>abrirPedido(x.arquivo));
+    del.onclick=()=>tentar(del,()=>excluirPedido(x.arquivo));
+    l.append(t,abrir,del); return l;
   }));
-  $("pedidoEscolhido").replaceChildren(new Option(nomes.length?"Selecione":"Nenhum pedido salvo",""),...opcoes);
 }
-async function pedidoSelecionado(){
-  const n=$("pedidoEscolhido").value; if(!n) throw new Error("Escolha um pedido.");
-  const a=await ler("pedidos/"+n); if(!a.dados) throw new Error("Pedido não encontrado.");
-  return {...a,arquivo:"pedidos/"+n};
+$("buscaNum").oninput=$("buscaMes").onchange=$("buscaAno").onchange=filtrar;
+async function tentar(botao,fn){
+  botao.disabled=true;
+  try{ await fn(); }catch(e){ avisar(e.message); alert(e.message); }
+  botao.disabled=false;
 }
-acao("abrirPedido",async()=>{
-  const {dados:d}=await pedidoSelecionado();
-  $("form").reset(); $("itens").innerHTML="";
+async function abrirPedido(arquivo){
+  const {dados:d}=await ler(arquivo); if(!d) throw new Error("Não encontrado.");
+  const tipo=arquivo.startsWith("rascunhos/")?"rascunho":"pedido";
+  $("form").reset(); $("itens").innerHTML=""; usarModo(tipo);
   $("num").value=d.numero; $("pedcli").value=d.pedidoCliente||""; $("data").value=d.data||"";
   $("cliente").value=d.cliente.cliente; CAMPOS.forEach(k=>$(k).value=d.cliente[k]||"");
   d.itens.forEach(it=>{
@@ -403,21 +461,25 @@ acao("abrirPedido",async()=>{
     sel.value=i<0?"antigo":i;
     l.querySelector(".cod").value=it.codigo||""; l.querySelector(".qtd").value=it.quantidade; l.querySelector(".preco").value=it.preco.toFixed(2);
   });
-  $("ipi").value=d.ipi||""; somar(); avisar(`Editando o pedido ${d.numero}.`); mostrar("form");
-});
-acao("excluirPedido",async()=>{
-  const a=await pedidoSelecionado();
-  if(!confirm(`Excluir o pedido ${a.dados.numero}?`)){ avisar(""); return; }
-  await api("/contents/"+a.arquivo,{method:"DELETE",body:JSON.stringify({message:"Exclui "+a.arquivo,sha:a.sha})});
-  await listarPedidos(); avisar("Pedido excluído."); alert("Pedido excluído.");
-});
+  $("ipi").value=d.ipi||""; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form");
+}
+async function excluirPedido(arquivo){
+  const a=await ler(arquivo); if(!a.dados) throw new Error("Não encontrado.");
+  if(!confirm(`Excluir o ${tipoBusca} ${a.dados.numero}?`)) return;
+  await api("/contents/"+arquivo,{method:"DELETE",body:JSON.stringify({message:"Exclui "+arquivo,sha:a.sha})});
+  await listarPedidos(); alert("Excluído.");
+}
 document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
   const v=b.dataset.painel; avisar("");
   if(v==="conexao"){ pedirSenha(); return; }
   mostrar(v);
+  if(v==="pedidosPainel"){
+    tipoBusca=b.dataset.tipo; LISTA=[]; $("tituloBusca").textContent=`Editar ${TIPOS[tipoBusca].pasta}`;
+    $("buscaNum").value=""; $("buscaMes").value=""; $("resultados").replaceChildren(); $("contagem").textContent="";
+  }
   if(v==="clientesPainel"){ $("escolhido").value=""; mostrarCliente(); }
   if(!conectado){ avisar("Não conectado. Toque em Conexão."); return; }
-  if(v==="pedidosPainel"){ avisar("Carregando pedidos..."); try{ await listarPedidos(); avisar(""); }catch(e){ avisar(e.message); } }
+  if(v==="pedidosPainel"){ try{ await listarPedidos(); }catch(e){ $("contagem").textContent=""; avisar(e.message); } }
 });
 ["dono","repo","token"].forEach(k=>{ const v=guardar.ler("gh_"+k); if(v) $(k).value=v; });
 mostrarProdutos(); listarClientes();
