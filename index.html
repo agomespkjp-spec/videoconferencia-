@@ -44,7 +44,7 @@ main{padding:12px}h1{font-size:1.35rem}header p{overflow-wrap:anywhere}
 /* Computador */
 @media screen and (min-width:900px){main{max-width:1100px;padding:28px;margin-block:20px}}
 @media print{
-.gh{display:none}
+.gh,.links{display:none}
 :root{--fundo:#fff;--folha:#fff;--texto:#000;--linha:#999;--azul:#14507a}
 main{max-width:none;padding:0}button{display:none}
 body{font-size:11px}input,select{min-height:24px;padding:2px;appearance:none}
@@ -56,14 +56,18 @@ body{font-size:11px}input,select{min-height:24px;padding:2px;appearance:none}
 summary{cursor:pointer;font-weight:700;padding:6px 0}
 textarea{width:100%;min-height:220px;font:14px/1.5 monospace;background:var(--folha);color:inherit;border:1px solid var(--linha);padding:8px}
 #status{font-weight:700;min-height:1.4em}
+.links{display:flex;justify-content:flex-end;gap:18px;padding-top:8px}
+.links button{min-height:32px;padding:4px 0;border:0;font-size:.85rem;font-weight:400;text-decoration:underline}
+details.gh:not([open]){display:none}
 /* 16px evita o zoom automático do iPhone ao tocar num campo */
 input,select,textarea{font-size:16px}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
 <p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p></header>
+<nav class="links"><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button></nav>
 
-<details class="gh" id="conexao"><summary>Conexão com o GitHub</summary>
+<details class="gh" id="conexao"><summary>Conexão com o GitHub (toque para fechar)</summary>
 <div class="grade">
 <label>Usuário do GitHub<input id="dono" value="agomespkjp-spec" autocapitalize="off"></label>
 <label>Repositório de dados<input id="repo" value="pedidos-dados" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -72,7 +76,7 @@ input,select,textarea{font-size:16px}
 <p><button type="button" id="conectar">Conectar</button> <button type="button" id="esquecer">Apagar token deste aparelho</button></p>
 </details>
 <p id="status" class="gh" role="status">Não conectado ao GitHub.</p>
-<details class="gh"><summary>Editar produtos</summary>
+<details class="gh" id="produtos"><summary>Editar produtos (toque para fechar)</summary>
 <p>Um produto por linha: descrição ; código ; preço</p>
 <textarea id="lista" spellcheck="false"></textarea>
 <p><button type="button" id="salvarProdutos">Salvar produtos</button></p>
@@ -124,10 +128,13 @@ const $=id=>document.getElementById(id);
 const moeda=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const CAMPOS=["end","cnpj","insc","cidade","cep","comprador","email","tel","fax","pag","transp"];
 const listarClientes=()=>$("clientes").replaceChildren(...CLIENTES.map(c=>new Option(c.cliente,c.cliente)));
-$("cliente").onchange=()=>{
-  const c=CLIENTES.find(c=>c.cliente===$("cliente").value);
-  CAMPOS.forEach(k=>{ if(c) $(k).value=c[k]||""; });
-};
+// acha o cliente mesmo com maiúsculas ou espaços diferentes
+const chave=t=>t.trim().toLocaleLowerCase("pt-BR");
+function preencherCliente(){
+  const c=CLIENTES.find(c=>chave(c.cliente)===chave($("cliente").value));
+  if(c) CAMPOS.forEach(k=>$(k).value=c[k]||"");
+}
+$("cliente").oninput=$("cliente").onchange=preencherCliente;
 function somar(){
   let soma=0;
   document.querySelectorAll(".item").forEach(l=>{
@@ -198,11 +205,12 @@ async function conectar(){
   const repo=await api();
   if(!repo.private) throw new Error("Este repositório é público. Torne-o privado antes de gravar dados de clientes.");
   const c=await ler("clientes.json"), p=await ler("produtos.json");
-  CLIENTES=c.dados||[]; listarClientes();
+  CLIENTES=c.dados||[]; listarClientes(); preencherCliente();
   if(p.dados) PRODUTOS=p.dados.map(x=>[x.descricao,+x.preco||0,x.codigo||""]);
   else await gravar("produtos.json",PRODUTOS.map(x=>({descricao:x[0],codigo:x[2],preco:x[1]})));
   mostrarProdutos(); refazerItens(); conectado=true;
   ["dono","repo","token"].forEach(k=>guardar.gravar("gh_"+k,$(k).value.trim()));
+  $("conexao").open=false;
   avisar(`Conectado. ${CLIENTES.length} clientes e ${PRODUTOS.length} produtos carregados.`);
 }
 // executa uma ação mostrando o andamento e bloqueando cliques repetidos
@@ -210,7 +218,7 @@ function acao(id,fn,precisa=true){
   $(id).onclick=async()=>{
     if(precisa&&!conectado){ avisar("Conecte ao GitHub primeiro."); $("conexao").open=true; $("conexao").scrollIntoView(); return; }
     $(id).disabled=true; avisar("Aguarde...");
-    try{ await fn(); }catch(e){ avisar(e.message); alert(e.message); }
+    try{ await fn(); }catch(e){ if(id==="conectar") $("conexao").open=true; avisar(e.message); alert(e.message); }
     $(id).disabled=false;
   };
 }
@@ -258,6 +266,7 @@ acao("salvarPedido",async()=>{
   $("num").value=num; avisar(`Pedido ${num} salvo.`); alert(`Pedido ${num} salvo no GitHub.`);
 });
 $("esquecer").onclick=()=>{ guardar.gravar("gh_token",""); $("token").value=""; conectado=false; avisar("Token apagado deste aparelho."); };
+document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=()=>{ const p=$(b.dataset.painel); p.open=!p.open; if(p.open) p.scrollIntoView({block:"nearest"}); });
 ["dono","repo","token"].forEach(k=>{ const v=guardar.ler("gh_"+k); if(v) $(k).value=v; });
 mostrarProdutos(); listarClientes();
 if($("token").value) $("conectar").click(); else $("conexao").open=true;
