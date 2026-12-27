@@ -67,6 +67,38 @@ dialog{width:min(320px,90vw);border:2px solid var(--azul);border-radius:6px;back
 details.gh:not([open]){display:none}
 /* 16px evita o zoom automático do iPhone ao tocar num campo */
 input,select,textarea{font-size:16px}
+</style><style>
+/* visual moderno: só na tela, a impressão continua igual */
+@media screen{
+:root{--fundo:#eef2f7;--folha:#fff;--texto:#14202e;--linha:#d5dee8;--azul:#1459c7;--topo:#0f2f57;--campo:#f7f9fc;--sobre:#fff;--sombra:0 6px 20px rgba(15,47,87,.08)}
+}
+@media screen and (prefers-color-scheme:dark){:root{--fundo:#0c121a;--folha:#151e29;--texto:#e8eef5;--linha:#2c3a4a;--azul:#6fadff;--topo:#1b3a63;--campo:#0f1721;--sobre:#08111d;--sombra:none}}
+@media screen{
+body{background:var(--fundo);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,main:is(*){background:transparent;max-width:1040px;padding:16px}
+header{background:linear-gradient(135deg,var(--topo),#1459c7);color:#fff;border:0;border-radius:18px;padding:22px;box-shadow:var(--sombra)}
+h1{color:#fff;font-stretch:normal;letter-spacing:-.02em;margin-bottom:6px}
+header p{opacity:.85}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:0;margin:14px 0}
+.links button{min-height:50px;padding:10px;font-size:.95rem;font-weight:600;text-decoration:none;background:var(--folha);color:var(--azul);border:1px solid var(--linha);border-radius:14px;box-shadow:var(--sombra)}
+.links button:hover{border-color:var(--azul)}
+#voltar{grid-column:1/-1;background:var(--azul);color:var(--sobre)}
+.gh,.cartao{background:var(--folha);border:1px solid var(--linha);border-radius:16px;padding:18px;margin:0 0 14px;box-shadow:var(--sombra)}
+h2,summary{font-size:1.1rem;font-weight:700;color:var(--azul);margin:0 0 12px}
+label{font-weight:600;font-size:.82rem}
+.gh>label{margin-bottom:8px}
+input,select,textarea{background:var(--campo);border:1px solid var(--linha);border-radius:10px;min-height:46px;padding:10px 12px;font-weight:400;margin-top:4px}
+input:focus,select:focus,textarea:focus{border-color:var(--azul)}
+button{border:1px solid var(--azul);border-radius:12px;min-height:46px;padding:10px 18px;font-weight:600}
+button:active{transform:scale(.98)}
+.principal,#gravarEdicao,#salvarProdutos,#conectar,#abrirPedido,#senhaForm button[value=ok]{background:var(--azul);color:var(--sobre)}
+.principal{margin:0 6px 8px 0}
+#excluirCliente,#excluirPedido,#esquecer{border-color:var(--frete);color:var(--frete)}
+.item{border:1px solid var(--linha);border-radius:12px;padding:12px;margin-bottom:10px}
+.final{border-top:2px solid var(--linha);padding-top:10px!important;margin-top:6px;color:var(--azul)}
+dialog{border:0;border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,15,30,.6)}
+}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
@@ -105,10 +137,13 @@ input,select,textarea{font-size:16px}
 </form></dialog>
 
 <form id="form">
+<section class="cartao">
 <h2>Pedido</h2>
 <div class="grade">
 <label>Nº do pedido (vazio = automático)<input id="num" inputmode="numeric"></label><label>Pedido do cliente<input id="pedcli"></label><label>Data<input type="date" id="data"></label>
 </div>
+</section>
+<section class="cartao">
 <h2>Cliente</h2>
 <div class="grade">
 <label class="largo">Razão social (escolha na lista ou digite)<input id="cliente" list="clientes" autocomplete="off" required></label>
@@ -121,16 +156,21 @@ input,select,textarea{font-size:16px}
 </div>
 <p><button type="button" id="salvarCliente">Salvar cliente</button></p>
 
+</section>
+<section class="cartao">
 <h2>Produtos <span class="frete">(Frete CIF)</span></h2>
 <div id="itens"></div>
 <p><button type="button" id="add">Adicionar produto</button></p>
 
+</section>
+<section class="cartao">
 <div class="totais">
 <div><span>Total das mercadorias</span><strong id="merc">R$ 0,00</strong></div>
 <div><label for="ipi">Valor total do IPI (R$)</label><input id="ipi" type="number" min="0" step="0.01" inputmode="decimal"></div>
 <div class="final"><span>Total do pedido</span><span id="total">R$ 0,00</span></div>
 </div>
 <div class="assinaturas"><span>Vendedor</span><span>Carimbo e assinatura do cliente</span></div>
+</section>
 <button type="button" class="principal" id="salvarPedido">Salvar pedido no GitHub</button>
 <button class="principal">Imprimir ou salvar em PDF</button>
 <button type="button" id="limpar">Limpar pedido</button>
