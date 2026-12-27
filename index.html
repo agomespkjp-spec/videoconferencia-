@@ -135,6 +135,12 @@ label{font-size:9px}
 .final{font-size:14px;margin:2px 0 0;padding-top:3px!important;border-top:2px solid var(--azul)}
 .assinaturas{margin-top:34px;break-inside:avoid;font-size:10px}
 }
+.titProd{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+#empresas{display:flex;gap:14px}
+#empresas button{min-height:36px;padding:4px 2px;border:0;border-radius:0;background:none;text-decoration:underline;font-weight:400}
+#empresas button[aria-pressed=true]{font-weight:800;border-bottom:3px solid var(--azul)}
+.emp{display:block;font-size:.75rem;color:var(--azul)}
+@media print{#empresas{display:none}#form .item .emp{font-size:8px;line-height:1.1}}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
@@ -151,6 +157,7 @@ label{font-size:9px}
 </details>
 <p id="status" role="status"></p>
 <details class="gh" id="produtos"><summary>Editar produtos</summary>
+<label>Empresa<select id="empLista"><option>Giragril</option><option selected>Real</option><option>Teste</option></select></label>
 <p>Um produto por linha: descrição ; código ; preço</p>
 <textarea id="lista" spellcheck="false"></textarea>
 <p><button type="button" id="salvarProdutos">Salvar produtos</button></p>
@@ -199,7 +206,7 @@ label{font-size:9px}
 
 </section>
 <section class="cartao">
-<h2>Produtos <span class="frete">(Frete CIF)</span></h2>
+<h2 class="titProd">Produtos <span id="empresas"><button type="button" data-emp="Giragril">Giragril</button><button type="button" data-emp="Real">Real</button><button type="button" data-emp="Teste">Teste</button></span></h2>
 <div id="itens"></div>
 <p><button type="button" id="add">Adicionar produto</button></p>
 
@@ -228,6 +235,12 @@ let PRODUTOS=[["Banqueta Real Alumínio 3 deg",83.51,""],
  ["Escada Real Articulada 3x4 12 deg",353.76,""],["Escada Real Articulada 3x4 15 deg",431.2,""]];
 
 const $=id=>document.getElementById(id);
+// cada produto pertence a uma empresa; os antigos, sem empresa, são da Real
+const empDe=p=>p[3]||"Real";
+let ativa="Real";
+function opcoes(sel,emp){ sel.length=1; PRODUTOS.forEach((p,i)=>{ if(empDe(p)===emp) sel.add(new Option(p[0],i)); }); }
+function usarEmpresa(l,emp){ l.dataset.emp=emp; opcoes(l.querySelector("select"),emp); l.querySelector(".emp").textContent=emp; }
+function marcarEmpresa(e){ ativa=e; document.querySelectorAll("[data-emp]:is(button)").forEach(b=>b.setAttribute("aria-pressed",b.dataset.emp===e)); }
 const moeda=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const CAMPOS=["end","cnpj","insc","cidade","cep","comprador","email","tel","fax","pag","transp"];
 const listarClientes=()=>{
@@ -267,13 +280,13 @@ function somar(){
 }
 function novaLinha(){
   const l=document.createElement("div"); l.className="item";
-  l.innerHTML=`<label class="prod">Produto<select><option value="">Selecione</option></select></label>
+  l.innerHTML=`<label class="prod">Produto<select><option value="">Selecione</option></select><small class="emp"></small></label>
   <label>Código<input class="cod"></label>
   <label>Quantidade<input class="qtd" type="number" min="0" step="1" inputmode="numeric"></label>
   <label>Preço (R$)<input class="preco" type="number" min="0" step="0.01" inputmode="decimal"></label>
   <label>Valor total<output></output></label>
   <button type="button" aria-label="Remover produto">✕</button>`;
-  PRODUTOS.forEach((p,i)=>l.querySelector("select").add(new Option(p[0],i)));
+  usarEmpresa(l,ativa);
   l.querySelector("select").onchange=e=>{
     const p=PRODUTOS[e.target.value];
     l.querySelector(".preco").value=p?p[1].toFixed(2):"";
@@ -284,6 +297,13 @@ function novaLinha(){
 }
 const hoje=()=>{const n=new Date(); $("data").value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
 $("add").onclick=novaLinha;
+// o link escolhe a empresa: usa a linha vazia ou abre uma nova; as preenchidas não mudam
+document.querySelectorAll("#empresas button").forEach(b=>b.onclick=()=>{
+  marcarEmpresa(b.dataset.emp);
+  const vazia=[...document.querySelectorAll(".item")].find(l=>l.querySelector("select").value===""&&!l.querySelector(".qtd").value);
+  if(vazia){ usarEmpresa(vazia,ativa); vazia.querySelector(".preco").value=vazia.querySelector(".cod").value=""; somar(); } else novaLinha();
+});
+marcarEmpresa(ativa);
 function limparTela(){ $("form").reset(); $("itens").innerHTML=""; novaLinha(); hoje(); }
 $("form").oninput=somar;
 $("form").onsubmit=e=>{e.preventDefault(); window.print();};
@@ -328,13 +348,14 @@ function gravar(arquivo,dados,sha){
   let bin=""; new TextEncoder().encode(JSON.stringify(dados,null,2)).forEach(b=>bin+=String.fromCharCode(b));
   return api(`/contents/${arquivo}`,{method:"PUT",body:JSON.stringify({message:`Atualiza ${arquivo}`,content:btoa(bin),sha})});
 }
-const mostrarProdutos=()=>$("lista").value=PRODUTOS.map(p=>`${p[0]} ; ${p[2]} ; ${p[1].toFixed(2)}`).join("\n");
+const mostrarProdutos=()=>$("lista").value=PRODUTOS.filter(p=>empDe(p)===$("empLista").value).map(p=>`${p[0]} ; ${p[2]} ; ${p[1].toFixed(2)}`).join("\n");
 function refazerItens(){
   // atualiza as opções sem apagar o que já foi digitado
   document.querySelectorAll(".item select").forEach(sel=>{
     const nome=sel.value===""?"":sel.selectedOptions[0].text;
-    sel.length=1; PRODUTOS.forEach((p,i)=>sel.add(new Option(p[0],i)));
-    const i=PRODUTOS.findIndex(p=>p[0]===nome); sel.value=i<0?"":i;
+    const emp=sel.closest(".item").dataset.emp;
+    opcoes(sel,emp);
+    const i=PRODUTOS.findIndex(p=>p[0]===nome&&empDe(p)===emp); sel.value=i<0?"":i;
   });
 }
 async function conectar(){
@@ -342,8 +363,8 @@ async function conectar(){
   if(!repo.private) throw new Error("Este repositório é público. Torne-o privado antes de gravar dados de clientes.");
   const c=await ler("clientes.json"), p=await ler("produtos.json");
   CLIENTES=c.dados||[]; listarClientes(); preencherCliente();
-  if(p.dados) PRODUTOS=p.dados.map(x=>[x.descricao,+x.preco||0,x.codigo||""]);
-  else await gravar("produtos.json",PRODUTOS.map(x=>({descricao:x[0],codigo:x[2],preco:x[1]})));
+  if(p.dados) PRODUTOS=p.dados.map(x=>[x.descricao,+x.preco||0,x.codigo||"",x.empresa||"Real"]);
+  else await gravar("produtos.json",PRODUTOS.map(x=>({descricao:x[0],codigo:x[2],preco:x[1],empresa:empDe(x)})));
   mostrarProdutos(); refazerItens(); conectado=true;
   ["dono","repo","token"].forEach(k=>guardar.gravar("gh_"+k,$(k).value.trim()));
   $("conexao").open=false;
@@ -376,22 +397,25 @@ async function alterarCliente(excluir){
 acao("gravarEdicao",()=>alterarCliente(false));
 acao("excluirCliente",()=>alterarCliente(true));
 acao("salvarProdutos",async()=>{
+  const emp=$("empLista").value;
   const novos=$("lista").value.split("\n").filter(l=>l.trim()).map(l=>{
     const [descricao,codigo="",preco=""]=l.split(";").map(t=>t.trim());
     const n=Number(preco.includes(",")?preco.replace(/\./g,"").replace(",","."):preco);
     if(!descricao||!preco||!(n>=0)) throw new Error("Confira a linha: "+l);
-    return {descricao,codigo,preco:n};
+    return {descricao,codigo,preco:n,empresa:emp};
   });
   const atual=await ler("produtos.json");
-  await gravar("produtos.json",novos,atual.sha);
-  PRODUTOS=novos.map(x=>[x.descricao,x.preco,x.codigo]); refazerItens(); avisar("Produtos salvos."); alert("Produtos salvos.");
+  const base=atual.dados||PRODUTOS.map(x=>({descricao:x[0],codigo:x[2],preco:x[1],empresa:empDe(x)}));
+  const todos=[...base.filter(x=>(x.empresa||"Real")!==emp),...novos];
+  await gravar("produtos.json",todos,atual.sha);
+  PRODUTOS=todos.map(x=>[x.descricao,x.preco,x.codigo||"",x.empresa||"Real"]); refazerItens(); avisar("Produtos salvos."); alert("Produtos salvos.");
 });
 acao("salvarPedido",async()=>{
   const tipo=modo, {Nome,pasta}=TIPOS[tipo];
   if(!$("cliente").value.trim()) throw new Error("Informe o cliente.");
   const itens=[...document.querySelectorAll(".item")].filter(l=>l.querySelector("select").value!=="").map(l=>{
     const quantidade=+l.querySelector(".qtd").value, preco=+l.querySelector(".preco").value;
-    return {produto:l.querySelector("select").selectedOptions[0].text,codigo:l.querySelector(".cod").value,quantidade,preco,total:Math.round(quantidade*preco*100)/100};
+    return {empresa:l.dataset.emp,produto:l.querySelector("select").selectedOptions[0].text,codigo:l.querySelector(".cod").value,quantidade,preco,total:Math.round(quantidade*preco*100)/100};
   });
   if(!itens.length||itens.some(i=>!(i.quantidade>0))) throw new Error("Informe os produtos e as quantidades.");
   let num=$("num").value.replace(/\D/g,"");
@@ -477,8 +501,9 @@ async function abrirPedido(arquivo){
   $("num").value=d.numero; $("pedcli").value=d.pedidoCliente||""; $("data").value=d.data||"";
   $("cliente").value=d.cliente.cliente; CAMPOS.forEach(k=>$(k).value=d.cliente[k]||"");
   d.itens.forEach(it=>{
-    novaLinha(); const l=$("itens").lastElementChild, sel=l.querySelector("select");
-    const i=PRODUTOS.findIndex(p=>p[0]===it.produto);
+    novaLinha(); const l=$("itens").lastElementChild, sel=l.querySelector("select"), emp=it.empresa||"Real";
+    usarEmpresa(l,emp);
+    const i=PRODUTOS.findIndex(p=>p[0]===it.produto&&empDe(p)===emp);
     if(i<0) sel.add(new Option(it.produto,"antigo"));
     sel.value=i<0?"antigo":i;
     l.querySelector(".cod").value=it.codigo||""; l.querySelector(".qtd").value=it.quantidade; l.querySelector(".preco").value=it.preco.toFixed(2);
@@ -504,6 +529,7 @@ document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
   if(v==="pedidosPainel"){ try{ await listarPedidos(); }catch(e){ $("contagem").textContent=""; avisar(e.message); } }
 });
 ["dono","repo","token"].forEach(k=>{ const v=guardar.ler("gh_"+k); if(v) $(k).value=v; });
+$("empLista").onchange=mostrarProdutos;
 mostrarProdutos(); listarClientes();
 if($("token").value) $("conectar").click(); else avisar("Não conectado.");
 </script></body></html>
