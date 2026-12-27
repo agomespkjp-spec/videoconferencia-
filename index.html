@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pedido – Hely Paiva Representações</title>
 <style>
 :root{--fundo:#e9eef1;--folha:#fff;--texto:#172530;--linha:#b9c7d0;--azul:#14507a;--frete:#c62828;color-scheme:light}
@@ -27,7 +27,22 @@ button{min-height:42px;padding:8px 14px;font:inherit;font-weight:700;border:2px 
 .final{border-top:4px solid var(--azul);font-size:1.4rem;font-weight:800}
 .frete{color:var(--frete);font-weight:800}
 .assinaturas{display:none}
-@media(max-width:650px){.item{grid-template-columns:1fr 1fr}.item .prod{grid-column:1/-1}}
+.item>*,.grade>*{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none}
+/* Tablet */
+@media screen and (max-width:899px){
+.item{grid-template-columns:repeat(4,1fr) auto}.item .prod{grid-column:1/-1}
+}
+/* Celular */
+@media screen and (max-width:599px){
+main{padding:12px}h1{font-size:1.35rem}header p{overflow-wrap:anywhere}
+.grade{grid-template-columns:1fr}
+.item{grid-template-columns:1fr 1fr}.item button{align-self:end}
+.totais{max-width:none}.totais input{width:120px}
+#add,.principal,#limpar{width:100%;margin-bottom:8px}
+}
+/* Computador */
+@media screen and (min-width:900px){main{max-width:1100px;padding:28px;margin-block:20px}}
 @media print{
 :root{--fundo:#fff;--folha:#fff;--texto:#000;--linha:#999;--azul:#14507a}
 main{max-width:none;padding:0}button{display:none}
