@@ -89,9 +89,9 @@ input,select,textarea{font-size:16px}
 </details>
 
 <details class="gh" id="clientesPainel"><summary>Editar clientes</summary>
-<label>Cliente<select id="escolhido"></select></label>
+<label>Cliente para editar (ou deixe em "Novo cliente")<select id="escolhido"></select></label>
 <div class="grade" id="camposCliente"></div>
-<p><button type="button" id="gravarEdicao">Salvar alterações</button> <button type="button" id="excluirCliente">Excluir cliente</button></p>
+<p><button type="button" id="gravarEdicao">Salvar cliente</button> <button type="button" id="excluirCliente">Excluir cliente</button></p>
 </details>
 
 <details class="gh" id="pedidosPainel"><summary>Editar pedidos</summary>
@@ -150,13 +150,14 @@ const moeda=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const CAMPOS=["end","cnpj","insc","cidade","cep","comprador","email","tel","fax","pag","transp"];
 const listarClientes=()=>{
   $("clientes").replaceChildren(...CLIENTES.map(c=>new Option(c.cliente,c.cliente)));
-  $("escolhido").replaceChildren(new Option("Selecione",""),...CLIENTES.map(c=>new Option(c.cliente,c.cliente)));
+  $("escolhido").replaceChildren(new Option("Novo cliente",""),...CLIENTES.map(c=>new Option(c.cliente,c.cliente)));
   mostrarCliente();
 };
 // campos do editor de clientes, com os mesmos nomes do pedido
 function mostrarCliente(){
   const c=CLIENTES.find(c=>c.cliente===$("escolhido").value)||{};
   ["cliente",...CAMPOS].forEach(k=>$("ed_"+k).value=c[k]||"");
+  $("excluirCliente").hidden=!$("escolhido").value;
 }
 ["cliente",...CAMPOS].forEach(k=>{
   const l=document.createElement("label"), i=document.createElement("input");
@@ -270,7 +271,7 @@ acao("salvarCliente",async()=>{
   CLIENTES=lista; listarClientes(); avisar("Cliente salvo."); alert("Cliente salvo.");
 });
 async function alterarCliente(excluir){
-  const antigo=$("escolhido").value; if(!antigo) throw new Error("Escolha um cliente.");
+  const antigo=$("escolhido").value; if(excluir&&!antigo) throw new Error("Escolha um cliente.");
   const novo={}; ["cliente",...CAMPOS].forEach(k=>novo[k]=$("ed_"+k).value.trim());
   if(!excluir&&!novo.cliente) throw new Error("Informe a razão social.");
   if(excluir&&!confirm(`Excluir o cliente ${antigo}?`)){ avisar(""); return; }
@@ -281,7 +282,7 @@ async function alterarCliente(excluir){
   }
   await gravar("clientes.json",lista,atual.sha);
   CLIENTES=lista; listarClientes();
-  const m=excluir?"Cliente excluído.":"Cliente atualizado."; avisar(m); alert(m);
+  const m=excluir?"Cliente excluído.":antigo?"Cliente atualizado.":"Cliente cadastrado."; avisar(m); alert(m);
 }
 acao("gravarEdicao",()=>alterarCliente(false));
 acao("excluirCliente",()=>alterarCliente(true));
@@ -371,6 +372,7 @@ document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
   const v=b.dataset.painel; avisar("");
   if(v==="conexao"){ pedirSenha(); return; }
   mostrar(v);
+  if(v==="clientesPainel"){ $("escolhido").value=""; mostrarCliente(); }
   if(!conectado){ avisar("Não conectado. Toque em Conexão."); return; }
   if(v==="pedidosPainel"){ avisar("Carregando pedidos..."); try{ await listarPedidos(); avisar(""); }catch(e){ avisar(e.message); } }
 });
