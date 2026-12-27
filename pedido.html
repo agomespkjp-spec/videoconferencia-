@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedido – Hely Paiva Representações</title>
+<style>
+:root{--fundo:#e9eef1;--folha:#fff;--texto:#172530;--linha:#b9c7d0;--azul:#14507a;--frete:#c62828;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--fundo:#10181e;--folha:#19242d;--texto:#e8eef2;--linha:#3b4d5a;--azul:#7cc0ee;--frete:#ff7b72;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.4 "Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:920px;margin:auto;padding:16px;background:var(--folha)}
+header{border-bottom:6px solid var(--azul);padding-bottom:10px}
+h1{margin:0;font-size:1.7rem;color:var(--azul);font-stretch:condensed}
+header p{margin:2px 0;font-size:.85rem}
+h2{font-size:1.1rem;color:var(--azul);margin:22px 0 8px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.largo{grid-column:1/-1}
+label{display:block;font-size:.8rem}
+input,select{width:100%;min-height:42px;padding:8px;font:inherit;color:inherit;background:var(--folha);border:1px solid var(--linha);border-radius:4px}
+:focus-visible{outline:3px solid var(--azul)}
+.item{display:grid;grid-template-columns:3fr 1fr 1fr 1.2fr 1.2fr auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--linha)}
+.item output{min-height:42px;display:flex;align-items:center;justify-content:flex-end;font-weight:700}
+button{min-height:42px;padding:8px 14px;font:inherit;font-weight:700;border:2px solid var(--azul);border-radius:4px;background:none;color:var(--azul);cursor:pointer}
+.principal{background:var(--azul);color:var(--folha)}
+.totais{margin:16px 0 16px auto;max-width:340px}
+.totais div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
+.totais input{width:140px;text-align:right}
+.final{border-top:4px solid var(--azul);font-size:1.4rem;font-weight:800}
+.frete{color:var(--frete);font-weight:800}
+.assinaturas{display:none}
+.item>*,.grade>*{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none}
+/* Tablet */
+@media screen and (max-width:899px){
+.item{grid-template-columns:repeat(4,1fr) auto}.item .prod{grid-column:1/-1}
+}
+/* Celular */
+@media screen and (max-width:599px){
+main{padding:12px}h1{font-size:1.35rem}header p{overflow-wrap:anywhere}
+.grade{grid-template-columns:1fr}
+.item{grid-template-columns:1fr 1fr}.item button{align-self:end}
+.totais{max-width:none}.totais input{width:120px}
+#add,.principal,#limpar{width:100%;margin-bottom:8px}
+}
+/* Computador */
+@media screen and (min-width:900px){main{max-width:1100px;padding:28px;margin-block:20px}}
+@media print{
+.gh{display:none}
+:root{--fundo:#fff;--folha:#fff;--texto:#000;--linha:#999;--azul:#14507a}
+main{max-width:none;padding:0}button{display:none}
+body{font-size:11px}input,select{min-height:24px;padding:2px;appearance:none}
+.item{grid-template-columns:3fr 1fr 1fr 1.2fr 1.2fr;padding:3px 0;break-inside:avoid}.item output{min-height:24px}
+.grade{grid-template-columns:repeat(3,1fr);gap:4px}
+.assinaturas{display:flex;gap:40px;margin-top:50px}.assinaturas span{flex:1;text-align:center;border-top:1px solid #000}
+}
+.gh{margin:12px 0;border:1px solid var(--linha);border-radius:4px;padding:8px 12px}
+summary{cursor:pointer;font-weight:700;padding:6px 0}
+textarea{width:100%;min-height:220px;font:14px/1.5 monospace;background:var(--folha);color:inherit;border:1px solid var(--linha);padding:8px}
+#status{font-weight:700;min-height:1.4em}
+</style></head><body><main>
+<header><h1>Hely Paiva Representações</h1>
+<p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
+<p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p></header>
+
+<details class="gh" id="conexao"><summary>Conexão com o GitHub</summary>
+<div class="grade">
+<label>Usuário do GitHub<input id="dono" value="agomespkjp-spec" autocapitalize="off"></label>
+<label>Repositório de dados<input id="repo" value="pedidos-dados" autocapitalize="off"></label>
+<label>Token de acesso<input id="token" type="password" autocomplete="off"></label>
+</div>
+<p><button type="button" id="conectar">Conectar</button> <button type="button" id="esquecer">Apagar token deste aparelho</button></p>
+</details>
+<p id="status" class="gh" role="status">Não conectado ao GitHub.</p>
+<details class="gh"><summary>Editar produtos</summary>
+<p>Um produto por linha: descrição ; código ; preço</p>
+<textarea id="lista" spellcheck="false"></textarea>
+<p><button type="button" id="salvarProdutos">Salvar produtos</button></p>
+</details>
+
+<form id="form">
+<h2>Pedido</h2>
+<div class="grade">
+<label>Nº do pedido (vazio = automático)<input id="num" inputmode="numeric"></label><label>Pedido do cliente<input id="pedcli"></label><label>Data<input type="date" id="data"></label>
+</div>
+<h2>Cliente</h2>
+<div class="grade">
+<label class="largo">Razão social (escolha na lista ou digite)<input id="cliente" list="clientes" autocomplete="off" required></label>
+<datalist id="clientes"></datalist>
+<label class="largo">Endereço<input id="end"></label>
+<label>CNPJ<input id="cnpj"></label><label>Inscrição estadual<input id="insc"></label><label>Cidade<input id="cidade"></label>
+<label>CEP<input id="cep"></label><label>Comprador<input id="comprador"></label><label>E-mail<input id="email" type="email"></label>
+<label>Telefone<input id="tel" type="tel"></label><label>Fax<input id="fax"></label><label>Condição de pagamento<input id="pag"></label>
+<label>Transportadora<input id="transp"></label>
+</div>
+<p><button type="button" id="salvarCliente">Salvar cliente</button></p>
+
+<h2>Produtos <span class="frete">(Frete CIF)</span></h2>
+<div id="itens"></div>
+<p><button type="button" id="add">Adicionar produto</button></p>
+
+<div class="totais">
+<div><span>Total das mercadorias</span><strong id="merc">R$ 0,00</strong></div>
+<div><label for="ipi">Valor total do IPI (R$)</label><input id="ipi" type="number" min="0" step="0.01" inputmode="decimal"></div>
+<div class="final"><span>Total do pedido</span><span id="total">R$ 0,00</span></div>
+</div>
+<div class="assinaturas"><span>Vendedor</span><span>Carimbo e assinatura do cliente</span></div>
+<button type="button" class="principal" id="salvarPedido">Salvar pedido no GitHub</button>
+<button class="principal">Imprimir ou salvar em PDF</button>
+<button type="button" id="limpar">Limpar pedido</button>
+</form>
+</main>
+<script>
+// Clientes e produtos vêm do GitHub depois de conectar
+let CLIENTES = [];
+// PRODUTOS: [descrição, preço, código]
+const d=(n,p)=>[`Escada Real Doméstica de ${n} deg`,p,""], x=(n,p)=>[`Escada Real Extensiva de ${n} deg`,p,""];
+let PRODUTOS=[["Banqueta Real Alumínio 3 deg",83.51,""],
+ d(3,68.2),d(4,83.6),d(5,98.56),d(6,115.72),d(7,134.64),d(8,151.36),
+ x("06",242.88),x("07",276.32),x("08",308.18),x("09",340.56),x(10,371.27),x(11,412.72),x(12,436.39),x(13,479.6),x(15,572),
+ ["Escada Real Articulada 3x4 12 deg",353.76,""],["Escada Real Articulada 3x4 15 deg",431.2,""]];
+
+const $=id=>document.getElementById(id);
+const moeda=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const CAMPOS=["end","cnpj","insc","cidade","cep","comprador","email","tel","fax","pag","transp"];
+const listarClientes=()=>$("clientes").replaceChildren(...CLIENTES.map(c=>new Option(c.cliente,c.cliente)));
+$("cliente").onchange=()=>{
+  const c=CLIENTES.find(c=>c.cliente===$("cliente").value);
+  CAMPOS.forEach(k=>{ if(c) $(k).value=c[k]||""; });
+};
+function somar(){
+  let soma=0;
+  document.querySelectorAll(".item").forEach(l=>{
+    const t=Math.round((+l.querySelector(".qtd").value||0)*(+l.querySelector(".preco").value||0)*100)/100;
+    l.querySelector("output").textContent=moeda(t); soma+=t;
+  });
+  $("merc").textContent=moeda(soma);
+  $("total").textContent=moeda(soma+(+$("ipi").value||0));
+}
+function novaLinha(){
+  const l=document.createElement("div"); l.className="item";
+  l.innerHTML=`<label class="prod">Produto<select><option value="">Selecione</option></select></label>
+  <label>Código<input class="cod"></label>
+  <label>Quantidade<input class="qtd" type="number" min="0" step="1" inputmode="numeric"></label>
+  <label>Preço (R$)<input class="preco" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>Valor total<output></output></label>
+  <button type="button" aria-label="Remover produto">✕</button>`;
+  PRODUTOS.forEach((p,i)=>l.querySelector("select").add(new Option(p[0],i)));
+  l.querySelector("select").onchange=e=>{
+    const p=PRODUTOS[e.target.value];
+    l.querySelector(".preco").value=p?p[1].toFixed(2):"";
+    l.querySelector(".cod").value=p?p[2]:""; somar();
+  };
+  l.querySelector("button").onclick=()=>{l.remove(); if(!$("itens").children.length) novaLinha(); somar();};
+  $("itens").append(l); somar();
+}
+const hoje=()=>{const n=new Date(); $("data").value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
+$("add").onclick=novaLinha;
+$("form").oninput=somar;
+$("form").onsubmit=e=>{e.preventDefault(); window.print();};
+$("limpar").onclick=()=>{ if(confirm("Apagar todos os dados deste pedido?")){$("form").reset(); $("itens").innerHTML=""; novaLinha(); hoje();} };
+hoje(); novaLinha();
+
+/* ===== GitHub ===== */
+const avisar=t=>$("status").textContent=t;
+const guardar={ler:k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},gravar:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let conectado=false;
+async function api(caminho="",opcoes={}){
+  const r=await fetch(`https://api.github.com/repos/${$("dono").value.trim()}/${$("repo").value.trim()}${caminho}`,{cache:"no-store",...opcoes,
+    headers:{Accept:"application/vnd.github+json",Authorization:`Bearer ${$("token").value.trim()}`}});
+  if(!r.ok){
+    const e=new Error({401:"Token inválido ou vencido.",403:"O token não tem permissão de gravação em Contents.",404:"Não encontrado. Confira usuário, repositório e token.",409:"O arquivo mudou. Tente salvar de novo.",422:"O GitHub recusou a gravação. Tente de novo."}[r.status]||`Erro ${r.status} no GitHub.`);
+    e.status=r.status; throw e;
+  }
+  return r.json();
+}
+async function ler(arquivo){
+  try{
+    const j=await api(`/contents/${arquivo}`);
+    const bytes=Uint8Array.from(atob(j.content.replace(/\n/g,"")),c=>c.charCodeAt(0));
+    return {sha:j.sha,dados:JSON.parse(new TextDecoder().decode(bytes))};
+  }catch(e){ if(e.status===404) return {dados:null}; throw e; }
+}
+function gravar(arquivo,dados,sha){
+  let bin=""; new TextEncoder().encode(JSON.stringify(dados,null,2)).forEach(b=>bin+=String.fromCharCode(b));
+  return api(`/contents/${arquivo}`,{method:"PUT",body:JSON.stringify({message:`Atualiza ${arquivo}`,content:btoa(bin),sha})});
+}
+const mostrarProdutos=()=>$("lista").value=PRODUTOS.map(p=>`${p[0]} ; ${p[2]} ; ${p[1].toFixed(2)}`).join("\n");
+function refazerItens(){
+  // atualiza as opções sem apagar o que já foi digitado
+  document.querySelectorAll(".item select").forEach(sel=>{
+    const nome=sel.value===""?"":sel.selectedOptions[0].text;
+    sel.length=1; PRODUTOS.forEach((p,i)=>sel.add(new Option(p[0],i)));
+    const i=PRODUTOS.findIndex(p=>p[0]===nome); sel.value=i<0?"":i;
+  });
+}
+async function conectar(){
+  const repo=await api();
+  if(!repo.private) throw new Error("Este repositório é público. Torne-o privado antes de gravar dados de clientes.");
+  const c=await ler("clientes.json"), p=await ler("produtos.json");
+  CLIENTES=c.dados||[]; listarClientes();
+  if(p.dados) PRODUTOS=p.dados.map(x=>[x.descricao,+x.preco||0,x.codigo||""]);
+  else await gravar("produtos.json",PRODUTOS.map(x=>({descricao:x[0],codigo:x[2],preco:x[1]})));
+  mostrarProdutos(); refazerItens(); conectado=true;
+  ["dono","repo","token"].forEach(k=>guardar.gravar("gh_"+k,$(k).value.trim()));
+  avisar(`Conectado. ${CLIENTES.length} clientes e ${PRODUTOS.length} produtos carregados.`);
+}
+// executa uma ação mostrando o andamento e bloqueando cliques repetidos
+function acao(id,fn,precisa=true){
+  $(id).onclick=async()=>{
+    if(precisa&&!conectado){ avisar("Conecte ao GitHub primeiro."); $("conexao").open=true; $("conexao").scrollIntoView(); return; }
+    $(id).disabled=true; avisar("Aguarde...");
+    try{ await fn(); }catch(e){ avisar(e.message); alert(e.message); }
+    $(id).disabled=false;
+  };
+}
+acao("conectar",conectar,false);
+acao("salvarCliente",async()=>{
+  const nome=$("cliente").value.trim(); if(!nome) throw new Error("Informe a razão social.");
+  const atual=await ler("clientes.json"), lista=atual.dados||[];
+  const novo={cliente:nome}; CAMPOS.forEach(k=>novo[k]=$(k).value.trim());
+  const i=lista.findIndex(c=>c.cliente.toLowerCase()===nome.toLowerCase());
+  if(i<0) lista.push(novo); else lista[i]=novo;
+  lista.sort((a,b)=>a.cliente.localeCompare(b.cliente,"pt-BR"));
+  await gravar("clientes.json",lista,atual.sha);
+  CLIENTES=lista; listarClientes(); avisar("Cliente salvo."); alert("Cliente salvo.");
+});
+acao("salvarProdutos",async()=>{
+  const novos=$("lista").value.split("\n").filter(l=>l.trim()).map(l=>{
+    const [descricao,codigo="",preco=""]=l.split(";").map(t=>t.trim());
+    const n=Number(preco.includes(",")?preco.replace(/\./g,"").replace(",","."):preco);
+    if(!descricao||!preco||!(n>=0)) throw new Error("Confira a linha: "+l);
+    return {descricao,codigo,preco:n};
+  });
+  const atual=await ler("produtos.json");
+  await gravar("produtos.json",novos,atual.sha);
+  PRODUTOS=novos.map(x=>[x.descricao,x.preco,x.codigo]); refazerItens(); avisar("Produtos salvos."); alert("Produtos salvos.");
+});
+acao("salvarPedido",async()=>{
+  if(!$("cliente").value.trim()) throw new Error("Informe o cliente.");
+  const itens=[...document.querySelectorAll(".item")].filter(l=>l.querySelector("select").value!=="").map(l=>{
+    const quantidade=+l.querySelector(".qtd").value, preco=+l.querySelector(".preco").value;
+    return {produto:l.querySelector("select").selectedOptions[0].text,codigo:l.querySelector(".cod").value,quantidade,preco,total:Math.round(quantidade*preco*100)/100};
+  });
+  if(!itens.length||itens.some(i=>!(i.quantidade>0))) throw new Error("Informe os produtos e as quantidades.");
+  let num=$("num").value.replace(/\D/g,"");
+  if(!num){
+    let arquivos=[];
+    try{ arquivos=await api("/contents/pedidos"); }catch(e){ if(e.status!==404) throw e; }
+    num=String(Math.max(0,...arquivos.map(a=>+(a.name.match(/\d+/)||[0])[0]))+1);
+  }
+  num=num.padStart(4,"0");
+  const arquivo=`pedidos/pedido-${num}.json`, atual=await ler(arquivo);
+  if(atual.sha&&!confirm(`O pedido ${num} já existe. Substituir?`)){ avisar("Pedido não salvo."); return; }
+  const cliente={cliente:$("cliente").value.trim()}; CAMPOS.forEach(k=>cliente[k]=$(k).value.trim());
+  const mercadorias=Math.round(itens.reduce((a,i)=>a+i.total,0)*100)/100, ipi=+$("ipi").value||0;
+  await gravar(arquivo,{numero:num,pedidoCliente:$("pedcli").value,data:$("data").value,frete:"CIF",cliente,itens,mercadorias,ipi,total:Math.round((mercadorias+ipi)*100)/100},atual.sha);
+  $("num").value=num; avisar(`Pedido ${num} salvo.`); alert(`Pedido ${num} salvo no GitHub.`);
+});
+$("esquecer").onclick=()=>{ guardar.gravar("gh_token",""); $("token").value=""; conectado=false; avisar("Token apagado deste aparelho."); };
+["dono","repo","token"].forEach(k=>{ const v=guardar.ler("gh_"+k); if(v) $(k).value=v; });
+mostrarProdutos(); listarClientes();
+if($("token").value) $("conectar").click(); else $("conexao").open=true;
+</script></body></html>
