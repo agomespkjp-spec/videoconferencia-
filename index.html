@@ -55,7 +55,9 @@ body{font-size:11px}input,select{min-height:24px;padding:2px;appearance:none}
 .gh{margin:12px 0;border:1px solid var(--linha);border-radius:4px;padding:8px 12px}
 summary{cursor:pointer;font-weight:700;padding:6px 0}
 textarea{width:100%;min-height:220px;font:14px/1.5 monospace;background:var(--folha);color:inherit;border:1px solid var(--linha);padding:8px}
-#status{font-weight:700;min-height:1.4em}
+#status{margin:6px 0 0;text-align:right;font-size:.85rem}
+#status:empty{display:none}
+@media print{#status{display:none}}
 .links{display:flex;justify-content:flex-end;gap:18px;padding-top:8px}
 .links button{min-height:32px;padding:4px 0;border:0;font-size:.85rem;font-weight:400;text-decoration:underline}
 details.gh:not([open]){display:none}
@@ -65,9 +67,9 @@ input,select,textarea{font-size:16px}
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
 <p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p></header>
-<nav class="links"><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button></nav>
+<nav class="links"><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button></nav>
 
-<details class="gh" id="conexao"><summary>Conexão com o GitHub (toque para fechar)</summary>
+<details class="gh" id="conexao"><summary>Conexão com o GitHub</summary>
 <div class="grade">
 <label>Usuário do GitHub<input id="dono" value="agomespkjp-spec" autocapitalize="off"></label>
 <label>Repositório de dados<input id="repo" value="pedidos-dados" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -75,11 +77,17 @@ input,select,textarea{font-size:16px}
 </div>
 <p><button type="button" id="conectar">Conectar</button> <button type="button" id="esquecer">Apagar token deste aparelho</button></p>
 </details>
-<p id="status" class="gh" role="status">Não conectado ao GitHub.</p>
-<details class="gh" id="produtos"><summary>Editar produtos (toque para fechar)</summary>
+<p id="status" role="status"></p>
+<details class="gh" id="produtos"><summary>Editar produtos</summary>
 <p>Um produto por linha: descrição ; código ; preço</p>
 <textarea id="lista" spellcheck="false"></textarea>
 <p><button type="button" id="salvarProdutos">Salvar produtos</button></p>
+</details>
+
+<details class="gh" id="clientesPainel"><summary>Editar clientes</summary>
+<label>Cliente<select id="escolhido"></select></label>
+<div class="grade" id="camposCliente"></div>
+<p><button type="button" id="gravarEdicao">Salvar alterações</button> <button type="button" id="excluirCliente">Excluir cliente</button></p>
 </details>
 
 <form id="form">
@@ -127,7 +135,22 @@ let PRODUTOS=[["Banqueta Real Alumínio 3 deg",83.51,""],
 const $=id=>document.getElementById(id);
 const moeda=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const CAMPOS=["end","cnpj","insc","cidade","cep","comprador","email","tel","fax","pag","transp"];
-const listarClientes=()=>$("clientes").replaceChildren(...CLIENTES.map(c=>new Option(c.cliente,c.cliente)));
+const listarClientes=()=>{
+  $("clientes").replaceChildren(...CLIENTES.map(c=>new Option(c.cliente,c.cliente)));
+  $("escolhido").replaceChildren(new Option("Selecione",""),...CLIENTES.map(c=>new Option(c.cliente,c.cliente)));
+  mostrarCliente();
+};
+// campos do editor de clientes, com os mesmos nomes do pedido
+function mostrarCliente(){
+  const c=CLIENTES.find(c=>c.cliente===$("escolhido").value)||{};
+  ["cliente",...CAMPOS].forEach(k=>$("ed_"+k).value=c[k]||"");
+}
+["cliente",...CAMPOS].forEach(k=>{
+  const l=document.createElement("label"), i=document.createElement("input");
+  i.id="ed_"+k; l.append(k==="cliente"?"Razão social":$(k).parentElement.textContent.trim(),i);
+  $("camposCliente").append(l);
+});
+$("escolhido").onchange=mostrarCliente;
 // acha o cliente mesmo com maiúsculas ou espaços diferentes
 const chave=t=>t.trim().toLocaleLowerCase("pt-BR");
 function preencherCliente(){
@@ -211,14 +234,14 @@ async function conectar(){
   mostrarProdutos(); refazerItens(); conectado=true;
   ["dono","repo","token"].forEach(k=>guardar.gravar("gh_"+k,$(k).value.trim()));
   $("conexao").open=false;
-  avisar(`Conectado. ${CLIENTES.length} clientes e ${PRODUTOS.length} produtos carregados.`);
+  avisar("");
 }
 // executa uma ação mostrando o andamento e bloqueando cliques repetidos
 function acao(id,fn,precisa=true){
   $(id).onclick=async()=>{
-    if(precisa&&!conectado){ avisar("Conecte ao GitHub primeiro."); $("conexao").open=true; $("conexao").scrollIntoView(); return; }
+    if(precisa&&!conectado){ avisar("Não conectado."); alert("Toque em Conexão, no alto da página, e conecte primeiro."); return; }
     $(id).disabled=true; avisar("Aguarde...");
-    try{ await fn(); }catch(e){ if(id==="conectar") $("conexao").open=true; avisar(e.message); alert(e.message); }
+    try{ await fn(); }catch(e){ avisar(e.message); alert(e.message); }
     $(id).disabled=false;
   };
 }
@@ -233,6 +256,22 @@ acao("salvarCliente",async()=>{
   await gravar("clientes.json",lista,atual.sha);
   CLIENTES=lista; listarClientes(); avisar("Cliente salvo."); alert("Cliente salvo.");
 });
+async function alterarCliente(excluir){
+  const antigo=$("escolhido").value; if(!antigo) throw new Error("Escolha um cliente.");
+  const novo={}; ["cliente",...CAMPOS].forEach(k=>novo[k]=$("ed_"+k).value.trim());
+  if(!excluir&&!novo.cliente) throw new Error("Informe a razão social.");
+  if(excluir&&!confirm(`Excluir o cliente ${antigo}?`)){ avisar(""); return; }
+  const atual=await ler("clientes.json"), lista=(atual.dados||[]).filter(c=>c.cliente!==antigo);
+  if(!excluir){
+    if(lista.some(c=>chave(c.cliente)===chave(novo.cliente))) throw new Error("Já existe um cliente com esse nome.");
+    lista.push(novo); lista.sort((a,b)=>a.cliente.localeCompare(b.cliente,"pt-BR"));
+  }
+  await gravar("clientes.json",lista,atual.sha);
+  CLIENTES=lista; listarClientes();
+  const m=excluir?"Cliente excluído.":"Cliente atualizado."; avisar(m); alert(m);
+}
+acao("gravarEdicao",()=>alterarCliente(false));
+acao("excluirCliente",()=>alterarCliente(true));
 acao("salvarProdutos",async()=>{
   const novos=$("lista").value.split("\n").filter(l=>l.trim()).map(l=>{
     const [descricao,codigo="",preco=""]=l.split(";").map(t=>t.trim());
@@ -269,5 +308,5 @@ $("esquecer").onclick=()=>{ guardar.gravar("gh_token",""); $("token").value=""; 
 document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=()=>{ const p=$(b.dataset.painel); p.open=!p.open; if(p.open) p.scrollIntoView({block:"nearest"}); });
 ["dono","repo","token"].forEach(k=>{ const v=guardar.ler("gh_"+k); if(v) $(k).value=v; });
 mostrarProdutos(); listarClientes();
-if($("token").value) $("conectar").click(); else $("conexao").open=true;
+if($("token").value) $("conectar").click(); else avisar("Não conectado.");
 </script></body></html>
