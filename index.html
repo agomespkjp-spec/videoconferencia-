@@ -300,11 +300,13 @@ function novaLinha(){
 }
 const hoje=()=>{const n=new Date(); $("data").value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
 $("add").onclick=novaLinha;
-// o link escolhe a empresa: usa a linha vazia ou abre uma nova; as preenchidas não mudam
+// trocar de empresa zera os produtos do pedido; se já houver algum, pergunta antes
 document.querySelectorAll("#empresas button").forEach(b=>b.onclick=()=>{
+  if(b.dataset.emp===ativa) return;
+  const preenchido=[...document.querySelectorAll(".item")].some(l=>l.querySelector("select").value!==""||l.querySelector(".qtd").value);
+  if(preenchido&&!confirm(`Trocar para ${b.dataset.emp}? Os produtos deste pedido serão apagados.`)) return;
   marcarEmpresa(b.dataset.emp);
-  const vazia=[...document.querySelectorAll(".item")].find(l=>l.querySelector("select").value===""&&!l.querySelector(".qtd").value);
-  if(vazia){ usarEmpresa(vazia,ativa); vazia.querySelector(".preco").value=vazia.querySelector(".cod").value=""; somar(); } else novaLinha();
+  $("itens").innerHTML=""; $("ipi").value=""; ipiManual=ipiAuto=false; novaLinha();
 });
 marcarEmpresa(ativa);
 $("ipi").addEventListener("input",()=>{ ipiManual=$("ipi").value!==""; ipiAuto=false; });
@@ -513,7 +515,7 @@ async function abrirPedido(arquivo){
     l.dataset.ipi=it.ipiPct||0;
     l.querySelector(".cod").value=it.codigo||""; l.querySelector(".qtd").value=it.quantidade; l.querySelector(".preco").value=it.preco.toFixed(2);
   });
-  $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form");
+  marcarEmpresa(d.itens[0]?.empresa||"Real"); $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form");
 }
 async function excluirPedido(arquivo){
   const a=await ler(arquivo); if(!a.dados) throw new Error("Não encontrado.");
