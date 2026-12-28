@@ -246,9 +246,9 @@ let ipiManual=false, ipiAuto=false;
 // cada produto pertence a uma empresa; os antigos, sem empresa, são da Real
 const nomeEmp=e=>e==="Teste"?"Aironlex":e||"Real";
 const empDe=p=>nomeEmp(p[3]);
-let ativa="Real";
+let ativa="";
 function opcoes(sel,emp){ sel.length=1; PRODUTOS.forEach((p,i)=>{ if(empDe(p)===emp) sel.add(new Option(p[0],i)); }); }
-function usarEmpresa(l,emp){ l.dataset.emp=emp; l.dataset.ipi=0; opcoes(l.querySelector("select"),emp); l.querySelector(".emp").textContent=emp; }
+function usarEmpresa(l,emp){ l.dataset.emp=emp; l.dataset.ipi=0; const sel=l.querySelector("select"); opcoes(sel,emp); sel.disabled=!emp; sel.options[0].text=emp?"Selecione":"Escolha a empresa acima"; l.querySelector(".emp").textContent=emp; }
 function marcarEmpresa(e){ ativa=e; document.querySelectorAll("[data-emp]:is(button)").forEach(b=>b.setAttribute("aria-pressed",b.dataset.emp===e)); }
 const moeda=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const CAMPOS=["end","cnpj","insc","cidade","cep","comprador","email","tel","fax","pag","transp"];
@@ -318,11 +318,11 @@ document.querySelectorAll("#empresas button").forEach(b=>b.onclick=()=>{
 });
 marcarEmpresa(ativa);
 $("ipi").addEventListener("input",()=>{ ipiManual=$("ipi").value!==""; ipiAuto=false; });
-function limparTela(){ ipiManual=ipiAuto=false; $("form").reset(); $("itens").innerHTML=""; novaLinha(); hoje(); }
+function limparTela(){ ipiManual=ipiAuto=false; $("form").reset(); $("itens").innerHTML=""; marcarEmpresa(""); novaLinha(); hoje(); }
 $("form").oninput=somar;
 // logotipo das empresas do pedido, ao lado de "Produtos" no PDF
 function logoImpressao(){
-  const nomes=[...new Set([...$("itens").children].map(l=>l.dataset.emp==="Real Plataforma"?"Real":l.dataset.emp))];
+  const nomes=[...new Set([...$("itens").children].map(l=>l.dataset.emp==="Real Plataforma"?"Real":l.dataset.emp).filter(Boolean))];
   $("logoPed").replaceChildren(...nomes.map(n=>{
     const img=document.querySelector(`#empresas button[data-emp="${n}"] img`);
     const el=img?img.cloneNode():document.createElement("b");
@@ -547,6 +547,7 @@ document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
   if(v==="conexao"){ pedirSenha(); return; }
   mostrar(v);
   if(v==="pedidosPainel"){
+    limparTela(); usarModo(b.dataset.tipo);
     tipoBusca=b.dataset.tipo; LISTA=[]; $("tituloBusca").textContent=`Meus ${TIPOS[tipoBusca].pasta}`;
     $("buscaNum").value=""; $("buscaMes").value=""; $("resultados").replaceChildren(); $("contagem").textContent="";
   }
