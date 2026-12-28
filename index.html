@@ -346,8 +346,8 @@ function usarModo(m){
   $("salvarPedido").textContent=`Salvar ${m}`;
   $("limpar").textContent=`Limpar ${m}`;
 }
-// ao trocar de modo, o número sai para não gravar por cima de outro
-document.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>{ if(b.dataset.modo!==modo){ $("num").value=""; usarModo(b.dataset.modo); $("status").textContent=""; } });
+// ao trocar de modo, o formulário inteiro é limpo
+document.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>{ if(b.dataset.modo!==modo){ limparTela(); usarModo(b.dataset.modo); $("status").textContent=""; } });
 
 /* ===== GitHub ===== */
 const avisar=t=>$("status").textContent=t;
