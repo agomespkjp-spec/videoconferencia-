@@ -157,7 +157,7 @@ label{font-size:9px}
 </details>
 <p id="status" role="status"></p>
 <details class="gh" id="produtos"><summary>Editar produtos</summary>
-<label>Empresa<select id="empLista"><option>Giragril</option><option selected>Real</option><option>Teste</option></select></label>
+<label>Empresa<select id="empLista"><option>Giragril</option><option selected>Real</option><option>Aironlex</option></select></label>
 <p>Um produto por linha: descrição ; código ; preço ; IPI % (opcional)</p>
 <textarea id="lista" spellcheck="false"></textarea>
 <p><button type="button" id="salvarProdutos">Salvar produtos</button></p>
@@ -206,7 +206,7 @@ label{font-size:9px}
 
 </section>
 <section class="cartao">
-<h2 class="titProd">Produtos <span id="empresas"><button type="button" data-emp="Giragril">Giragril</button><button type="button" data-emp="Real">Real</button><button type="button" data-emp="Teste">Teste</button></span></h2>
+<h2 class="titProd">Produtos <span id="empresas"><button type="button" data-emp="Giragril">Giragril</button><button type="button" data-emp="Real">Real</button><button type="button" data-emp="Aironlex">Aironlex</button></span></h2>
 <div id="itens"></div>
 <p><button type="button" id="add">Adicionar produto</button></p>
 
@@ -237,7 +237,8 @@ let PRODUTOS=[["Banqueta Real Alumínio 3 deg",83.51,""],
 const $=id=>document.getElementById(id);
 let ipiManual=false, ipiAuto=false;
 // cada produto pertence a uma empresa; os antigos, sem empresa, são da Real
-const empDe=p=>p[3]||"Real";
+const nomeEmp=e=>e==="Teste"?"Aironlex":e||"Real";
+const empDe=p=>nomeEmp(p[3]);
 let ativa="Real";
 function opcoes(sel,emp){ sel.length=1; PRODUTOS.forEach((p,i)=>{ if(empDe(p)===emp) sel.add(new Option(p[0],i)); }); }
 function usarEmpresa(l,emp){ l.dataset.emp=emp; l.dataset.ipi=0; opcoes(l.querySelector("select"),emp); l.querySelector(".emp").textContent=emp; }
@@ -412,7 +413,7 @@ acao("salvarProdutos",async()=>{
   });
   const atual=await ler("produtos.json");
   const base=atual.dados||PRODUTOS.map(x=>({descricao:x[0],codigo:x[2],preco:x[1],empresa:empDe(x),ipi:x[4]||0}));
-  const todos=[...base.filter(x=>(x.empresa||"Real")!==emp),...novos];
+  const todos=[...base.filter(x=>nomeEmp(x.empresa)!==emp),...novos];
   await gravar("produtos.json",todos,atual.sha);
   PRODUTOS=todos.map(x=>[x.descricao,x.preco,x.codigo||"",x.empresa||"Real",x.ipi||0]); refazerItens(); avisar("Produtos salvos."); alert("Produtos salvos.");
 });
@@ -507,7 +508,7 @@ async function abrirPedido(arquivo){
   $("num").value=d.numero; $("pedcli").value=d.pedidoCliente||""; $("data").value=d.data||"";
   $("cliente").value=d.cliente.cliente; CAMPOS.forEach(k=>$(k).value=d.cliente[k]||"");
   d.itens.forEach(it=>{
-    novaLinha(); const l=$("itens").lastElementChild, sel=l.querySelector("select"), emp=it.empresa||"Real";
+    novaLinha(); const l=$("itens").lastElementChild, sel=l.querySelector("select"), emp=nomeEmp(it.empresa);
     usarEmpresa(l,emp);
     const i=PRODUTOS.findIndex(p=>p[0]===it.produto&&empDe(p)===emp);
     if(i<0) sel.add(new Option(it.produto,"antigo"));
@@ -515,7 +516,7 @@ async function abrirPedido(arquivo){
     l.dataset.ipi=it.ipiPct||0;
     l.querySelector(".cod").value=it.codigo||""; l.querySelector(".qtd").value=it.quantidade; l.querySelector(".preco").value=it.preco.toFixed(2);
   });
-  marcarEmpresa(d.itens[0]?.empresa||"Real"); $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form");
+  marcarEmpresa(nomeEmp(d.itens[0]?.empresa)); $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form");
 }
 async function excluirPedido(arquivo){
   const a=await ler(arquivo); if(!a.dados) throw new Error("Não encontrado.");
