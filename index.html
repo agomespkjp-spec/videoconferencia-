@@ -150,7 +150,7 @@ label{font-size:9px}
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
 <p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p></header>
-<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Editar pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Editar rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button></nav>
+<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Meus pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Meus rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button></nav>
 
 <details class="gh" id="conexao"><summary>Conexão com o GitHub</summary>
 <div class="grade">
@@ -175,7 +175,7 @@ label{font-size:9px}
 <p><button type="button" id="gravarEdicao">Salvar cliente</button> <button type="button" id="excluirCliente">Excluir cliente</button></p>
 </details>
 
-<details class="gh" id="pedidosPainel"><summary id="tituloBusca">Editar pedidos</summary>
+<details class="gh" id="pedidosPainel"><summary id="tituloBusca">Meus pedidos</summary>
 <div class="grade">
 <label>Buscar por número<input id="buscaNum" inputmode="numeric" placeholder="Ex.: 12"></label>
 <label>Mês<select id="buscaMes"></select></label>
@@ -534,7 +534,7 @@ document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
   if(v==="conexao"){ pedirSenha(); return; }
   mostrar(v);
   if(v==="pedidosPainel"){
-    tipoBusca=b.dataset.tipo; LISTA=[]; $("tituloBusca").textContent=`Editar ${TIPOS[tipoBusca].pasta}`;
+    tipoBusca=b.dataset.tipo; LISTA=[]; $("tituloBusca").textContent=`Meus ${TIPOS[tipoBusca].pasta}`;
     $("buscaNum").value=""; $("buscaMes").value=""; $("resultados").replaceChildren(); $("contagem").textContent="";
   }
   if(v==="clientesPainel"){ $("escolhido").value=""; mostrarCliente(); }
