@@ -224,7 +224,7 @@ label{font-size:9px}
 </div>
 <div class="assinaturas"><span>Vendedor</span><span>Carimbo e assinatura do cliente</span></div>
 </section>
-<button type="button" class="principal" id="salvarPedido">Salvar pedido no GitHub</button>
+<button type="button" class="principal" id="salvarPedido">Salvar pedido</button>
 <button class="principal">Imprimir ou salvar em PDF</button>
 <button type="button" id="limpar">Limpar pedido</button>
 </form>
@@ -330,7 +330,7 @@ function usarModo(m){
   document.querySelectorAll("[data-modo]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.modo===m));
   $("tituloModo").textContent=TIPOS[m].Nome;
   $("rotuloNum").textContent=`Nº do ${m} (vazio = automático)`;
-  $("salvarPedido").textContent=`Salvar ${m} no GitHub`;
+  $("salvarPedido").textContent=`Salvar ${m}`;
   $("limpar").textContent=`Limpar ${m}`;
 }
 // ao trocar de modo, o número sai para não gravar por cima de outro
