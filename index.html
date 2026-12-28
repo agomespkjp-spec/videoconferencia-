@@ -171,6 +171,10 @@ label{font-size:9px}
 </details>
 
 <details class="gh" id="clientesPainel"><summary>Editar clientes</summary>
+<p>Colar lista de clientes: um por linha (razão social ; endereço ; CNPJ ; inscrição estadual ; cidade ; CEP ; comprador ; e-mail ; telefone ; fax ; pagamento ; transportadora) ou um campo por linha, começando por "Razão social:".</p>
+<textarea id="listaClientes" spellcheck="false"></textarea>
+<p><button type="button" id="salvarClientes">Salvar lista de clientes</button></p>
+<hr>
 <label>Cliente para editar (ou deixe em "Novo cliente")<select id="escolhido"></select></label>
 <p><button type="button" id="novoCliente">+ Novo cliente</button></p>
 <div class="grade" id="camposCliente"></div>
@@ -421,6 +425,43 @@ async function alterarCliente(excluir){
 }
 acao("gravarEdicao",()=>alterarCliente(false));
 acao("excluirCliente",()=>alterarCliente(true));
+// lê os clientes colados: blocos "Campo: valor" ou uma linha por cliente separada por ;
+function lerClientes(texto){
+  const linhas=texto.replace(/^\uFEFF/,"").split("\n").map(l=>l.trim()).filter(Boolean), campos=["cliente",...CAMPOS];
+  const simples=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z]/g,"");
+  if(!linhas.some(l=>simples(l.split(":")[0])==="razaosocial")) return linhas.map(l=>{
+    const v=l.split(";").map(t=>t.trim());
+    if(!v[0]||v.length<2||v.length>campos.length) throw new Error("Confira a linha: "+l);
+    return Object.fromEntries(campos.map((k,i)=>[k,v[i]||""]));
+  });
+  const nomes={razaosocial:"cliente",endereco:"end",end:"end",cnpj:"cnpj",inscricaoestadual:"insc",insc:"insc",cidade:"cidade",cep:"cep",comprador:"comprador",email:"email",telefone:"tel",tel:"tel",fax:"fax",condicaodepagamento:"pag",pagamento:"pag",transportadora:"transp",transp:"transp"};
+  const lista=[];
+  for(const l of linhas){
+    const i=l.indexOf(":"), k=i<0?"":nomes[simples(l.slice(0,i))];
+    if(!k) throw new Error("Confira a linha: "+l);
+    if(k==="cliente") lista.push(Object.fromEntries(campos.map(c=>[c,""])));
+    if(!lista.length) throw new Error('Comece cada cliente por "Razão social:".');
+    lista[lista.length-1][k]=l.slice(i+1).trim();
+  }
+  if(lista.some(c=>!c.cliente)) throw new Error("Há um cliente sem razão social.");
+  return lista;
+}
+acao("salvarClientes",async()=>{
+  const novos=lerClientes($("listaClientes").value);
+  if(!novos.length) throw new Error("Cole a lista de clientes.");
+  const atual=await ler("clientes.json"), lista=[...(atual.dados||[])];
+  let incluidos=0, atualizados=0;
+  for(const n of novos){
+    const i=lista.findIndex(c=>chave(c.cliente)===chave(n.cliente));
+    if(i<0){ lista.push(n); incluidos++; continue; }
+    // cliente já existe: só troca os campos que vieram preenchidos
+    lista[i]={...lista[i],...Object.fromEntries(Object.entries(n).filter(([k,v])=>v&&k!=="cliente"))}; atualizados++;
+  }
+  lista.sort((a,b)=>a.cliente.localeCompare(b.cliente,"pt-BR"));
+  await gravar("clientes.json",lista,atual.sha);
+  CLIENTES=lista; listarClientes(); mostrarCliente(); $("listaClientes").value="";
+  const m=`Clientes salvos: ${incluidos} novo(s), ${atualizados} atualizado(s).`; avisar(m); alert(m);
+});
 acao("salvarProdutos",async()=>{
   const emp=$("empLista").value;
   const novos=$("lista").value.split("\n").filter(l=>l.trim()).map(l=>{
