@@ -136,7 +136,7 @@ label{font-size:9px}
 .assinaturas{margin-top:34px;break-inside:avoid;font-size:10px}
 }
 .titProd{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
-#empresas{display:flex;gap:14px}
+#empresas{display:flex;flex-wrap:wrap;gap:6px 14px}
 #empresas button{min-height:36px;padding:4px 2px;border:0;border-radius:0;background:none;text-decoration:underline;font-weight:400}
 #empresas button[aria-pressed=true]{font-weight:800;border-bottom:3px solid var(--azul)}
 .emp{display:block;font-size:.75rem;color:var(--azul)}
@@ -157,7 +157,7 @@ label{font-size:9px}
 </details>
 <p id="status" role="status"></p>
 <details class="gh" id="produtos"><summary>Editar produtos</summary>
-<label>Empresa<select id="empLista"><option>Giragril</option><option selected>Real</option><option>Aironlex</option></select></label>
+<label>Empresa<select id="empLista"><option>Giragril</option><option selected>Real</option><option>Aironlex</option><option>Real Plataforma</option></select></label>
 <p>Um produto por linha: descrição ; código ; preço ; IPI % (opcional)</p>
 <textarea id="lista" spellcheck="false"></textarea>
 <p><button type="button" id="salvarProdutos">Salvar produtos</button></p>
@@ -206,7 +206,7 @@ label{font-size:9px}
 
 </section>
 <section class="cartao">
-<h2 class="titProd">Produtos <span id="empresas"><button type="button" data-emp="Giragril">Giragril</button><button type="button" data-emp="Real">Real</button><button type="button" data-emp="Aironlex">Aironlex</button></span></h2>
+<h2 class="titProd">Produtos <span id="empresas"><button type="button" data-emp="Giragril">Giragril</button><button type="button" data-emp="Real">Real</button><button type="button" data-emp="Aironlex">Aironlex</button><button type="button" data-emp="Real Plataforma">Real Plataforma</button></span></h2>
 <div id="itens"></div>
 <p><button type="button" id="add">Adicionar produto</button></p>
 
