@@ -171,6 +171,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .grade:has(#num) label{flex:0 1 140px;font-size:.72rem}
 .grade:has(#num) input{display:block;height:32px;min-height:32px;padding:2px 8px;border-radius:8px}
 }
+</style><style>
+.dataBox{display:block;position:relative;margin-top:4px}
+.dataBox input{margin:0!important}
+#data,#data::-webkit-datetime-edit,#data::-webkit-date-and-time-value{color:transparent;-webkit-text-fill-color:transparent}
+#dataTxt{position:absolute;inset:0;display:flex;align-items:center;padding:0 8px;pointer-events:none;font-size:16px;font-weight:400}
+@media print{.dataBox{margin:0}#dataTxt{font-size:11px;padding:0 5px}}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
@@ -236,7 +242,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <section class="cartao">
 <h2 id="tituloModo">Pedido</h2>
 <div class="grade">
-<label><span id="rotuloNum">Nº do pedido (vazio = automático)</span><input id="num" inputmode="numeric"></label><label>Pedido do cliente<input id="pedcli"></label><label>Data<input type="date" id="data"></label>
+<label><span id="rotuloNum">Nº do pedido (vazio = automático)</span><input id="num" inputmode="numeric"></label><label>Pedido do cliente<input id="pedcli"></label><label>Data<span class="dataBox"><input type="date" id="data"><span id="dataTxt" aria-hidden="true"></span></span></label>
 </div>
 </section>
 <section class="cartao">
@@ -346,7 +352,10 @@ function novaLinha(){
   l.querySelector("button").onclick=()=>{l.remove(); if(!$("itens").children.length) novaLinha(); somar();};
   $("itens").append(l); somar();
 }
-const hoje=()=>{const n=new Date(); $("data").value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
+const mostrarData=()=>$("dataTxt").textContent=$("data").value?$("data").value.split("-").reverse().join("/"):"dd/mm/aaaa";
+$("data").oninput=$("data").onchange=mostrarData;
+$("data").onclick=()=>{ try{ $("data").showPicker(); }catch(e){} };
+const hoje=()=>{const n=new Date(); $("data").value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10); mostrarData();};
 $("add").onclick=novaLinha;
 // trocar de empresa zera os produtos do pedido; se já houver algum, pergunta antes
 document.querySelectorAll("#empresas button").forEach(b=>b.onclick=()=>{
@@ -600,7 +609,7 @@ async function abrirPedido(arquivo){
   const {dados:d}=await ler(arquivo); if(!d) throw new Error("Não encontrado.");
   const tipo=arquivo.startsWith("rascunhos/")?"rascunho":"pedido";
   $("form").reset(); $("itens").innerHTML=""; usarModo(tipo);
-  $("num").value=d.numero; $("pedcli").value=d.pedidoCliente||""; $("data").value=d.data||"";
+  $("num").value=d.numero; $("pedcli").value=d.pedidoCliente||""; $("data").value=d.data||""; mostrarData();
   $("cliente").value=d.cliente.cliente; CAMPOS.forEach(k=>$(k).value=d.cliente[k]||"");
   d.itens.forEach(it=>{
     novaLinha(); const l=$("itens").lastElementChild, sel=l.querySelector("select"), emp=nomeEmp(it.empresa);
