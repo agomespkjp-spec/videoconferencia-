@@ -156,6 +156,9 @@ label{font-size:9px}
 .rel small{grid-column:1/-1;font-size:.8rem}
 .rel small span{display:inline-block;margin-right:12px}
 .rel small i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.marca{height:20px;width:auto;vertical-align:middle;background:#fff;padding:2px;border-radius:4px}
+.marca.escuro{background:#000}
+.rel small .marca{height:15px;padding:1px}
 #relTotal{font-size:1.3rem;font-weight:800;color:var(--azul)}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
@@ -638,6 +641,12 @@ async function carregarRelatorios(){
 }
 const resumo=l=>{const p=new Set(l.map(v=>v.ped)).size, u=l.reduce((t,v)=>t+v.qtd,0); return `${p} pedido${p===1?"":"s"}, ${u.toLocaleString("pt-BR")} unidade${u===1?"":"s"}`;};
 const soma=l=>l.reduce((t,v)=>t+v.valor,0);
+// logotipo no lugar do nome; empresas sem logotipo continuam em texto
+function marca(nome){
+  const img=document.querySelector(`#empresas button[data-emp="${nome}"] img`);
+  if(!img) return document.createTextNode(nome);
+  const c=img.cloneNode(); c.className="marca"+(nome==="Aironflex"?" escuro":""); return c;
+}
 // uma linha do gráfico: barra dividida por empresa, na proporção do maior valor
 function linha(nome,lista,maior,detalhar){
   const el=(tag,txt)=>{const e=document.createElement(tag); if(txt) e.textContent=txt; return e;};
@@ -646,9 +655,10 @@ function linha(nome,lista,maior,detalhar){
   [...new Set(lista.map(v=>v.emp))].forEach(e=>{
     const valor=soma(lista.filter(v=>v.emp===e)), parte=el("div"), item=el("span"), cor=el("i");
     parte.style.cssText=`width:${maior?valor/maior*100:0}%;background:${corDe(e)}`; barra.append(parte);
-    cor.style.background=corDe(e); item.append(cor,`${e}: ${moeda(valor)}`); legenda.append(item);
+    cor.style.background=corDe(e); item.append(cor,marca(e),` ${moeda(valor)}`); legenda.append(item);
   });
-  l.append(el("b",nome),el("b",moeda(soma(lista))),barra,el("small",resumo(lista)));
+  const titulo=el("b"); titulo.append(marca(nome));
+  l.append(titulo,el("b",moeda(soma(lista))),barra,el("small",resumo(lista)));
   if(detalhar&&lista.length) l.append(legenda);
   return l;
 }
