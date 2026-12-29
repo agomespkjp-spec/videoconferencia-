@@ -177,6 +177,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #data,#data::-webkit-datetime-edit,#data::-webkit-date-and-time-value{color:transparent;-webkit-text-fill-color:transparent}
 #dataTxt{position:absolute;inset:0;display:flex;align-items:center;padding:0 8px;pointer-events:none;font-size:16px;font-weight:400}
 @media print{.dataBox{margin:0}#dataTxt{font-size:11px;padding:0 5px}}
+</style><style>
+/* dados do cliente: razão social e CEP menores, e-mail maior (só na tela) */
+@media screen and (min-width:600px){
+.grade:has(#cliente){grid-template-columns:repeat(12,minmax(0,1fr))}
+.grade:has(#cliente)>label{grid-column:span 4}
+.grade:has(#cliente)>label:has(#cliente){grid-column:1/-1;width:75%}
+.grade:has(#cliente)>label:has(#end){grid-column:1/-1}
+.grade:has(#cliente)>label:has(#cep){grid-column:span 2}
+.grade:has(#cliente)>label:has(#email){grid-column:span 6}
+}
+@media screen and (max-width:599px){.grade>label:has(#cep){width:60%}}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
