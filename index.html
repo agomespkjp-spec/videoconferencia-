@@ -208,8 +208,8 @@ label{font-size:9px}
 <p id="relTotal" role="status"></p>
 <div id="relCorpo">
 <h2>Por empresa</h2><div id="relEmpresas"></div>
-<h2 id="relTitMes">Por mês</h2><div id="relMeses"></div>
-<h2>Por ano</h2><div id="relAnos"></div>
+<section id="relBlocoMes"><h2 id="relTitMes">Por mês</h2><div id="relMeses"></div></section>
+<section id="relBlocoAno"><h2>Por ano</h2><div id="relAnos"></div></section>
 </div>
 </details>
 <dialog id="senhaJanela"><form method="dialog" id="senhaForm">
@@ -628,9 +628,10 @@ async function carregarRelatorios(){
   const atual=String(new Date().getFullYear());
   const anos=[...new Set([atual,...vendas.map(v=>v.ano).filter(Boolean)])].sort().reverse();
   const emps=[...new Set([...Object.keys(CORES),...vendas.map(v=>v.emp)])];
-  const antesAno=$("relAno").value, antesEmp=$("relEmp").value;
-  $("relAno").replaceChildren(...anos.map(a=>new Option(a,a)));
-  $("relAno").value=anos.includes(antesAno)?antesAno:atual;
+  const antesEmp=$("relEmp").value;
+  $("relAno").replaceChildren(...anos.map(a=>new Option(a,a)),new Option("Todos os anos",""));
+  $("relAno").value=atual;
+  $("relMes").value=String(new Date().getMonth()+1).padStart(2,"0");
   $("relEmp").replaceChildren(new Option("Todas",""),...emps.map(e=>new Option(e,e)));
   $("relEmp").value=emps.includes(antesEmp)?antesEmp:"";
   $("relCorpo").hidden=false; relatorio();
@@ -658,13 +659,16 @@ function grafico(id,grupos,detalhar=true){
 }
 function relatorio(){
   const emp=$("relEmp").value, ano=$("relAno").value, mes=$("relMes").value;
-  const base=VENDAS.filter(v=>!emp||v.emp===emp), doAno=base.filter(v=>v.ano===ano);
+  const base=VENDAS.filter(v=>!emp||v.emp===emp), doAno=base.filter(v=>!ano||v.ano===ano);
   const periodo=doAno.filter(v=>!mes||v.mes===mes);
-  $("relTotal").textContent=`${mes?MESES[mes-1]+" de ":"Ano de "}${ano}: ${moeda(soma(periodo))} (sem IPI), ${resumo(periodo)}`;
+  const titulo=mes?MESES[mes-1]+(ano?" de "+ano:" (todos os anos)"):ano?"Ano de "+ano:"Todos os anos";
+  $("relTotal").textContent=`${titulo}: ${moeda(soma(periodo))} (sem IPI), ${resumo(periodo)}`;
   grafico("relEmpresas",[...new Set(periodo.map(v=>v.emp))].map(e=>[e,periodo.filter(v=>v.emp===e)]).sort((a,b)=>soma(b[1])-soma(a[1])),false);
   $("relTitMes").textContent=`Por mês em ${ano}`;
-  grafico("relMeses",MESES.map((m,i)=>[m,doAno.filter(v=>+v.mes===i+1)]));
-  grafico("relAnos",[...new Set(base.map(v=>v.ano).filter(Boolean))].sort().reverse().map(a=>[a,base.filter(v=>v.ano===a)]));
+  // mês escolhido: só ele; "Ano todo": mês a mês; "Todos os anos": ano a ano
+  $("relBlocoMes").hidden=!!mes||!ano; $("relBlocoAno").hidden=!!ano;
+  grafico("relMeses",MESES.map((m,i)=>[m,doAno.filter(v=>+v.mes===i+1)]).filter(g=>g[1].length));
+  grafico("relAnos",[...new Set(periodo.map(v=>v.ano).filter(Boolean))].sort().reverse().map(a=>[a,periodo.filter(v=>v.ano===a)]));
 }
 $("relEmp").onchange=$("relAno").onchange=$("relMes").onchange=relatorio;
 document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
