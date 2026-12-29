@@ -148,11 +148,20 @@ label{font-size:9px}
 @media print{#logoPed{display:inline-flex;gap:10px;align-items:center}#logoPed img{height:24px;width:auto}#logoPed img.escuro{background:#000;padding:2px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .emp{display:block;font-size:.75rem;color:var(--azul)}
 @media print{#empresas{display:none}#form .item .emp{font-size:8px;line-height:1.1}}
+</style><style>
+/* relatórios */
+.rel{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--linha)}
+.rel b:nth-child(2){text-align:right;font-variant-numeric:tabular-nums}
+.barra{grid-column:1/-1;display:flex;height:14px;background:var(--linha);border-radius:4px;overflow:hidden}
+.rel small{grid-column:1/-1;font-size:.8rem}
+.rel small span{display:inline-block;margin-right:12px}
+.rel small i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+#relTotal{font-size:1.3rem;font-weight:800;color:var(--azul)}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
 <p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p></header>
-<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Meus pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Meus rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button></nav>
+<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Meus pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Meus rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button><button type="button" data-painel="relatoriosPainel">Relatórios</button></nav>
 
 <details class="gh" id="conexao"><summary>Conexão com o GitHub</summary>
 <div class="grade">
@@ -189,6 +198,19 @@ label{font-size:9px}
 </div>
 <p id="contagem" role="status"></p>
 <div id="resultados"></div>
+</details>
+<details class="gh" id="relatoriosPainel"><summary>Relatórios</summary>
+<div class="grade">
+<label>Empresa<select id="relEmp"></select></label>
+<label>Ano<select id="relAno"></select></label>
+<label>Mês<select id="relMes"></select></label>
+</div>
+<p id="relTotal" role="status"></p>
+<div id="relCorpo">
+<h2>Por empresa</h2><div id="relEmpresas"></div>
+<h2 id="relTitMes">Por mês</h2><div id="relMeses"></div>
+<h2>Por ano</h2><div id="relAnos"></div>
+</div>
 </details>
 <dialog id="senhaJanela"><form method="dialog" id="senhaForm">
 <label>Senha<input type="password" id="senha" inputmode="numeric" autocomplete="off"></label>
@@ -583,6 +605,68 @@ async function excluirPedido(arquivo){
   await api("/contents/"+arquivo,{method:"DELETE",body:JSON.stringify({message:"Exclui "+arquivo,sha:a.sha})});
   await listarPedidos(); alert("Excluído.");
 }
+/* ===== Relatórios: só pedidos salvos (rascunhos ficam de fora) ===== */
+const CORES={Giragril:"#e4572e",Real:"#1d6fd8",Aironlex:"#7b5ac5","Real Plataforma":"#0e9f8a",Fibra:"#d99a06"};
+const corDe=e=>CORES[e]||"#6b7a8a";
+let VENDAS=[]; // um registro por item de pedido
+$("relMes").add(new Option("Ano todo",""));
+MESES.forEach((m,i)=>$("relMes").add(new Option(m,String(i+1).padStart(2,"0"))));
+async function carregarRelatorios(){
+  VENDAS=[]; $("relCorpo").hidden=true; $("relTotal").textContent="Carregando...";
+  let arquivos=[];
+  try{ arquivos=await api("/contents/pedidos"); }catch(e){ if(e.status!==404) throw e; }
+  arquivos=arquivos.filter(a=>/^pedido-\d+\.json$/.test(a.name));
+  const vendas=[];
+  for(let i=0;i<arquivos.length;i+=8){
+    await Promise.all(arquivos.slice(i,i+8).map(async a=>{
+      if(!lidos.has(a.sha)) lidos.set(a.sha,(await ler("pedidos/"+a.name)).dados);
+      const d=lidos.get(a.sha);
+      (d.itens||[]).forEach(it=>vendas.push({ped:d.numero,ano:(d.data||"").slice(0,4),mes:(d.data||"").slice(5,7),emp:nomeEmp(it.empresa),valor:+it.total||0,qtd:+it.quantidade||0}));
+    }));
+  }
+  VENDAS=vendas;
+  const atual=String(new Date().getFullYear());
+  const anos=[...new Set([atual,...vendas.map(v=>v.ano).filter(Boolean)])].sort().reverse();
+  const emps=[...new Set([...Object.keys(CORES),...vendas.map(v=>v.emp)])];
+  const antesAno=$("relAno").value, antesEmp=$("relEmp").value;
+  $("relAno").replaceChildren(...anos.map(a=>new Option(a,a)));
+  $("relAno").value=anos.includes(antesAno)?antesAno:atual;
+  $("relEmp").replaceChildren(new Option("Todas",""),...emps.map(e=>new Option(e,e)));
+  $("relEmp").value=emps.includes(antesEmp)?antesEmp:"";
+  $("relCorpo").hidden=false; relatorio();
+}
+const resumo=l=>{const p=new Set(l.map(v=>v.ped)).size, u=l.reduce((t,v)=>t+v.qtd,0); return `${p} pedido${p===1?"":"s"}, ${u.toLocaleString("pt-BR")} unidade${u===1?"":"s"}`;};
+const soma=l=>l.reduce((t,v)=>t+v.valor,0);
+// uma linha do gráfico: barra dividida por empresa, na proporção do maior valor
+function linha(nome,lista,maior,detalhar){
+  const el=(tag,txt)=>{const e=document.createElement(tag); if(txt) e.textContent=txt; return e;};
+  const l=el("div"), barra=el("div"), legenda=el("small");
+  l.className="rel"; barra.className="barra"; barra.setAttribute("aria-hidden","true");
+  [...new Set(lista.map(v=>v.emp))].forEach(e=>{
+    const valor=soma(lista.filter(v=>v.emp===e)), parte=el("div"), item=el("span"), cor=el("i");
+    parte.style.cssText=`width:${maior?valor/maior*100:0}%;background:${corDe(e)}`; barra.append(parte);
+    cor.style.background=corDe(e); item.append(cor,`${e}: ${moeda(valor)}`); legenda.append(item);
+  });
+  l.append(el("b",nome),el("b",moeda(soma(lista))),barra,el("small",resumo(lista)));
+  if(detalhar&&lista.length) l.append(legenda);
+  return l;
+}
+function grafico(id,grupos,detalhar=true){
+  const maior=Math.max(0,...grupos.map(g=>soma(g[1])));
+  $(id).replaceChildren(...grupos.map(([n,l])=>linha(n,l,maior,detalhar)));
+  if(!grupos.length) $(id).textContent="Nenhum pedido neste período.";
+}
+function relatorio(){
+  const emp=$("relEmp").value, ano=$("relAno").value, mes=$("relMes").value;
+  const base=VENDAS.filter(v=>!emp||v.emp===emp), doAno=base.filter(v=>v.ano===ano);
+  const periodo=doAno.filter(v=>!mes||v.mes===mes);
+  $("relTotal").textContent=`${mes?MESES[mes-1]+" de ":"Ano de "}${ano}: ${moeda(soma(periodo))} (sem IPI), ${resumo(periodo)}`;
+  grafico("relEmpresas",[...new Set(periodo.map(v=>v.emp))].map(e=>[e,periodo.filter(v=>v.emp===e)]).sort((a,b)=>soma(b[1])-soma(a[1])),false);
+  $("relTitMes").textContent=`Por mês em ${ano}`;
+  grafico("relMeses",MESES.map((m,i)=>[m,doAno.filter(v=>+v.mes===i+1)]));
+  grafico("relAnos",[...new Set(base.map(v=>v.ano).filter(Boolean))].sort().reverse().map(a=>[a,base.filter(v=>v.ano===a)]));
+}
+$("relEmp").onchange=$("relAno").onchange=$("relMes").onchange=relatorio;
 document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
   const v=b.dataset.painel; avisar("");
   if(v==="conexao"){ pedirSenha(); return; }
@@ -594,6 +678,7 @@ document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
   }
   if(v==="clientesPainel"){ $("escolhido").value=""; mostrarCliente(); }
   if(!conectado){ avisar("Não conectado. Toque em Conexão."); return; }
+  if(v==="relatoriosPainel"){ try{ await carregarRelatorios(); }catch(e){ $("relTotal").textContent=""; avisar(e.message); } }
   if(v==="pedidosPainel"){ try{ await listarPedidos(); }catch(e){ $("contagem").textContent=""; avisar(e.message); } }
 });
 ["dono","repo","token"].forEach(k=>{ const v=guardar.ler("gh_"+k); if(v) $(k).value=v; });
