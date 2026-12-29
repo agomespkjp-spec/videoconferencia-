@@ -158,7 +158,7 @@ label{font-size:9px}
 .rel small i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 .marca{height:20px;width:auto;vertical-align:middle;background:#fff;padding:2px;border-radius:4px}
 .marca.escuro{background:#000}
-.rel small .marca{height:15px;padding:1px}
+.marca[alt=Giragril]{height:30px}
 #relTotal{font-size:1.3rem;font-weight:800;color:var(--azul)}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
@@ -655,7 +655,7 @@ function linha(nome,lista,maior,detalhar){
   [...new Set(lista.map(v=>v.emp))].forEach(e=>{
     const valor=soma(lista.filter(v=>v.emp===e)), parte=el("div"), item=el("span"), cor=el("i");
     parte.style.cssText=`width:${maior?valor/maior*100:0}%;background:${corDe(e)}`; barra.append(parte);
-    cor.style.background=corDe(e); item.append(cor,marca(e),` ${moeda(valor)}`); legenda.append(item);
+    cor.style.background=corDe(e); item.append(cor,`${e}: ${moeda(valor)}`); legenda.append(item);
   });
   const titulo=el("b"); titulo.append(marca(nome));
   l.append(titulo,el("b",moeda(soma(lista))),barra,el("small",resumo(lista)));
