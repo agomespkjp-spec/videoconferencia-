@@ -196,6 +196,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 }
 @media screen and (max-width:599px){.grade>label:has(#tel),.grade>label:has(#fax){width:60%}}
 @media screen{#form .item input.qtd,#form .item input.preco{display:block;width:100%;max-width:96px;padding-left:8px;padding-right:8px}}
+</style><style>
+/* botão salvar cliente, ao lado da transportadora */
+@media screen{#salvarCli{align-self:end;justify-self:start;min-height:42px;padding:8px 20px;font-weight:700}}
+@media print{#salvarCli{display:none}}
+/* código, quantidade e preço juntos, com o mesmo espaço */
+@media screen and (min-width:600px){
+#form .item{grid-template-columns:140px 96px 120px minmax(0,1fr) auto;column-gap:16px}
+#form .item input.cod{width:100%}
+}
+@media screen and (min-width:900px){#form .item{grid-template-columns:minmax(0,1fr) 140px 96px 120px 120px auto}}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
@@ -274,6 +284,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <label>CEP<input id="cep"></label><label>Comprador<input id="comprador"></label><label>E-mail<input id="email" type="email"></label>
 <label>Telefone<input id="tel" type="tel"></label><label>Fax<input id="fax"></label><label>Condição de pagamento<input id="pag"></label>
 <label>Transportadora<input id="transp"></label>
+<button type="button" id="salvarCli">Salvar cliente</button>
 </div>
 
 </section>
@@ -487,6 +498,19 @@ async function alterarCliente(excluir){
   CLIENTES=lista; listarClientes();
   const m=excluir?"Cliente excluído.":antigo?"Cliente atualizado.":"Cliente cadastrado."; avisar(m); alert(m);
 }
+// salva os ajustes feitos no cliente direto na tela do pedido
+acao("salvarCli",async()=>{
+  const dados={cliente:$("cliente").value.trim()}; CAMPOS.forEach(k=>dados[k]=$(k).value.trim());
+  if(!dados.cliente) throw new Error("Informe a razão social.");
+  const atual=await ler("clientes.json"), lista=[...(atual.dados||[])];
+  const i=lista.findIndex(c=>chave(c.cliente)===chave(dados.cliente));
+  if(i<0&&!confirm(`Cadastrar ${dados.cliente} como novo cliente?`)){ avisar(""); return; }
+  if(i<0) lista.push(dados); else lista[i]={...lista[i],...dados,cliente:lista[i].cliente};
+  lista.sort((a,b)=>a.cliente.localeCompare(b.cliente,"pt-BR"));
+  await gravar("clientes.json",lista,atual.sha);
+  CLIENTES=lista; listarClientes();
+  const m=i<0?"Cliente cadastrado.":"Cliente atualizado."; avisar(m); alert(m);
+});
 acao("gravarEdicao",()=>alterarCliente(false));
 acao("excluirCliente",()=>alterarCliente(true));
 // lê os clientes colados: blocos "Campo: valor" ou uma linha por cliente separada por ;
