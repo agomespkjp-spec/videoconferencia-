@@ -188,6 +188,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .grade:has(#cliente)>label:has(#email){grid-column:span 6}
 }
 @media screen and (max-width:599px){.grade>label:has(#cep){width:60%}}
+</style><style>
+/* telefone, fax, quantidade e preço menores (só na tela) */
+@media screen and (min-width:600px){
+.grade:has(#cliente)>label:has(#tel),.grade:has(#cliente)>label:has(#fax){grid-column:span 3}
+.grade:has(#cliente)>label:has(#pag){grid-column:span 6}
+}
+@media screen and (max-width:599px){.grade>label:has(#tel),.grade>label:has(#fax){width:60%}}
+@media screen{#form .item input.qtd,#form .item input.preco{display:block;width:100%;max-width:96px;padding-left:8px;padding-right:8px}}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
