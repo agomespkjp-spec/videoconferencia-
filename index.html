@@ -599,12 +599,13 @@ function mostrar(vista){
   window.scrollTo(0,0);
 }
 $("voltar").onclick=()=>mostrar("form");
-function pedirSenha(){ $("senha").value=""; $("senhaJanela").returnValue=""; $("senhaJanela").showModal(); }
+let botaoSenha;
+function pedirSenha(b){ botaoSenha=b; $("senha").value=""; $("senhaJanela").returnValue=""; $("senhaJanela").showModal(); }
 $("senhaJanela").onclose=async()=>{
   if($("senhaJanela").returnValue!=="ok") return;
   const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode($("senha").value));
   const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
-  if(h==="b73cab437fd7b975039d07fae0eeff78c6007ae9062da787a3bbfe9c0bd750a1") mostrar("conexao"); else alert("Senha incorreta.");
+  if(h==="b73cab437fd7b975039d07fae0eeff78c6007ae9062da787a3bbfe9c0bd750a1") abrirPainel(botaoSenha); else alert("Senha incorreta.");
 };
 const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 $("buscaMes").add(new Option("Ano todo",""));
@@ -748,9 +749,13 @@ function relatorio(){
   grafico("relAnos",[...new Set(periodo.map(v=>v.ano).filter(Boolean))].sort().reverse().map(a=>[a,periodo.filter(v=>v.ano===a)]));
 }
 $("relEmp").onchange=$("relAno").onchange=$("relMes").onchange=relatorio;
-document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
-  const v=b.dataset.painel; avisar("");
-  if(v==="conexao"){ pedirSenha(); return; }
+// Conexão, Editar clientes e Editar produtos pedem senha a cada entrada
+document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=()=>{
+  avisar("");
+  if(["conexao","clientesPainel","produtos"].includes(b.dataset.painel)) pedirSenha(b); else abrirPainel(b);
+});
+async function abrirPainel(b){
+  const v=b.dataset.painel;
   mostrar(v);
   if(v==="pedidosPainel"){
     limparTela(); usarModo(b.dataset.tipo);
@@ -761,7 +766,7 @@ document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=async()=>{
   if(!conectado){ avisar("Não conectado. Toque em Conexão."); return; }
   if(v==="relatoriosPainel"){ try{ await carregarRelatorios(); }catch(e){ $("relTotal").textContent=""; avisar(e.message); } }
   if(v==="pedidosPainel"){ try{ await listarPedidos(); }catch(e){ $("contagem").textContent=""; avisar(e.message); } }
-});
+}
 ["dono","repo","token"].forEach(k=>{ const v=guardar.ler("gh_"+k); if(v) $(k).value=v; });
 $("empLista").onchange=mostrarProdutos;
 mostrarProdutos(); listarClientes();
