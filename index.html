@@ -162,6 +162,15 @@ label{font-size:9px}
 .marca.escuro{background:#000}
 .marca[alt=Giragril]{height:30px}
 #relTotal{font-size:1.3rem;font-weight:800;color:var(--azul)}
+</style><style>
+/* impede o iPhone de aumentar sozinho alguns textos com o aparelho deitado */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* nº do pedido, pedido do cliente e data: campos compactos */
+@media screen{
+.grade:has(#num){display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px}
+.grade:has(#num) label{flex:0 1 140px;font-size:.72rem}
+.grade:has(#num) input{display:block;height:32px;min-height:32px;padding:2px 8px;border-radius:8px}
+}
 </style></head><body><main>
 <header><h1>Hely Paiva Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
