@@ -72,7 +72,7 @@ input,select,textarea{font-size:16px}
 .sug{max-height:260px;overflow-y:auto;border:1px solid var(--linha);border-radius:10px;margin-top:4px;font-size:.95rem}
 .sug:not(:has(button)){padding:10px 12px}
 .sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--linha);border-radius:0;min-height:44px;padding:10px 12px;background:transparent;color:inherit;font-weight:400}
-@media print{.sug{display:none!important}}
+@media print{.sug{display:none!important}.totais div:has(#desc:placeholder-shown){display:none}}
 </style><style>
 /* visual moderno: só na tela, a impressão continua igual */
 @media screen{
@@ -317,6 +317,8 @@ header h1{color:#fff}
 <div><span>Total das mercadorias</span><strong id="merc">R$ 0,00</strong></div>
 <div><label for="ipi">Valor total do IPI (R$)</label><input id="ipi" type="number" min="0" step="0.01" inputmode="decimal"></div>
 <div class="final"><span>Total do pedido</span><span id="total">R$ 0,00</span></div>
+<div><label for="desc">Desconto nas mercadorias (%)</label><input id="desc" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="0"></div>
+<div id="descLinha" hidden><span>Valor do desconto</span><strong id="descValor"></strong></div>
 </div>
 <div class="assinaturas"><span>Vendedor</span><span>Carimbo e assinatura do cliente</span></div>
 </section>
@@ -397,6 +399,8 @@ function preencherCliente(){
   if(c) CAMPOS.forEach(k=>$(k).value=c[k]||"");
 }
 $("cliente").oninput=$("cliente").onchange=preencherCliente;
+const pctDesconto=()=>Math.min(100,Math.max(0,+$("desc").value||0));
+const valorDesconto=soma=>Math.round(soma*pctDesconto())/100;
 function somar(){
   let soma=0, imposto=0;
   document.querySelectorAll(".item").forEach(l=>{
@@ -404,9 +408,12 @@ function somar(){
     l.querySelector("output").textContent=moeda(t); soma+=t;
     imposto+=t*(+l.dataset.ipi||0)/100;
   });
+  const desc=valorDesconto(soma);
+  imposto*=1-pctDesconto()/100;
+  $("descValor").textContent="− "+moeda(desc); $("descLinha").hidden=!desc;
   if(!ipiManual&&(imposto>0||ipiAuto)){ $("ipi").value=imposto>0?imposto.toFixed(2):""; ipiAuto=imposto>0; }
   $("merc").textContent=moeda(soma);
-  $("total").textContent=moeda(soma+(+$("ipi").value||0));
+  $("total").textContent=moeda(soma-desc+(+$("ipi").value||0));
 }
 function novaLinha(){
   const l=document.createElement("div"); l.className="item";
@@ -626,8 +633,8 @@ acao("salvarPedido",async()=>{
   const arquivo=`${pasta}/${tipo}-${num}.json`, atual=await ler(arquivo);
   if(atual.sha&&!confirm(`O ${tipo} ${num} já existe. Substituir?`)){ avisar(`${Nome} não salvo.`); return; }
   const cliente={cliente:$("cliente").value.trim()}; CAMPOS.forEach(k=>cliente[k]=$(k).value.trim());
-  const mercadorias=Math.round(itens.reduce((a,i)=>a+i.total,0)*100)/100, ipi=+$("ipi").value||0;
-  await gravar(arquivo,{tipo,numero:num,pedidoCliente:$("pedcli").value,data:$("data").value,frete:"CIF",cliente,itens,mercadorias,ipi,total:Math.round((mercadorias+ipi)*100)/100},atual.sha);
+  const mercadorias=Math.round(itens.reduce((a,i)=>a+i.total,0)*100)/100, ipi=+$("ipi").value||0, desconto=valorDesconto(mercadorias);
+  await gravar(arquivo,{tipo,numero:num,pedidoCliente:$("pedcli").value,data:$("data").value,frete:"CIF",cliente,itens,mercadorias,descontoPct:pctDesconto(),desconto,ipi,total:Math.round((mercadorias-desconto+ipi)*100)/100},atual.sha);
   avisar(`${Nome} ${num} salvo.`); alert(`${Nome} ${num} salvo no GitHub.`);
   limparTela(); window.scrollTo(0,0);
 });
@@ -708,7 +715,7 @@ async function abrirPedido(arquivo){
     l.dataset.ipi=it.ipiPct||0;
     l.querySelector(".cod").value=it.codigo||""; l.querySelector(".qtd").value=it.quantidade; l.querySelector(".preco").value=it.preco.toFixed(2);
   });
-  marcarEmpresa(nomeEmp(d.itens[0]?.empresa)); $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form");
+  marcarEmpresa(nomeEmp(d.itens[0]?.empresa)); $("desc").value=d.descontoPct||""; $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form");
 }
 async function excluirPedido(arquivo){
   const a=await ler(arquivo); if(!a.dados) throw new Error("Não encontrado.");
@@ -732,7 +739,7 @@ async function carregarRelatorios(){
     await Promise.all(arquivos.slice(i,i+8).map(async a=>{
       if(!lidos.has(a.sha)) lidos.set(a.sha,(await ler("pedidos/"+a.name)).dados);
       const d=lidos.get(a.sha);
-      (d.itens||[]).forEach(it=>vendas.push({ped:d.numero,ano:(d.data||"").slice(0,4),mes:(d.data||"").slice(5,7),emp:nomeEmp(it.empresa),valor:+it.total||0,qtd:+it.quantidade||0}));
+      (d.itens||[]).forEach(it=>vendas.push({ped:d.numero,ano:(d.data||"").slice(0,4),mes:(d.data||"").slice(5,7),emp:nomeEmp(it.empresa),valor:(+it.total||0)*(1-(+d.descontoPct||0)/100),qtd:+it.quantidade||0}));
     }));
   }
   VENDAS=vendas;
