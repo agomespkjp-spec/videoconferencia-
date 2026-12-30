@@ -514,7 +514,7 @@ let fotoSalva=null;
 const foto=()=>JSON.stringify([modo,[...$("form").querySelectorAll("input,select,textarea")].map(e=>e.value),[...$("itens").children].map(l=>l.dataset.emp)]);
 const estaSalvo=()=>fotoSalva!==null&&fotoSalva===foto();
 function conferirSalvo(){ const s=estaSalvo(); $("pdf").hidden=!s; $("limpar").textContent=`${s?"Novo":"Limpar"} ${modo}`; }
-function marcarSalvo(){ fotoSalva=foto(); conferirSalvo(); }
+function marcarSalvo(){ fotoSalva=foto(); conferirSalvo(); tituloImpressao(); }
 ["input","change","click"].forEach(ev=>document.addEventListener(ev,conferirSalvo));
 $("form").onsubmit=e=>{e.preventDefault(); if(!estaSalvo()) return; logoImpressao(); tituloImpressao(); window.print();};
 $("limpar").onclick=()=>{ if(estaSalvo()||confirm(`Apagar todos os dados deste ${modo}?`)){limparTela(); $("status").textContent="";} };
