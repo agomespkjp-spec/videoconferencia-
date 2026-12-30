@@ -69,6 +69,10 @@ dialog{width:min(320px,90vw);border:2px solid var(--azul);border-radius:6px;back
 details.gh:not([open]){display:none}
 /* 16px evita o zoom automático do iPhone ao tocar num campo */
 input,select,textarea{font-size:16px}
+.sug{max-height:260px;overflow-y:auto;border:1px solid var(--linha);border-radius:10px;margin-top:4px;font-size:.95rem}
+.sug:not(:has(button)){padding:10px 12px}
+.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--linha);border-radius:0;min-height:44px;padding:10px 12px;background:transparent;color:inherit;font-weight:400}
+@media print{.sug{display:none!important}}
 </style><style>
 /* visual moderno: só na tela, a impressão continua igual */
 @media screen{
@@ -338,7 +342,32 @@ const nomeEmp=e=>e==="Teste"||e==="Aironlex"?"Aironflex":e||"Real";
 const empDe=p=>nomeEmp(p[3]);
 let ativa="";
 function opcoes(sel,emp){ sel.length=1; PRODUTOS.forEach((p,i)=>{ if(empDe(p)===emp) sel.add(new Option(p[0],i)); }); }
-function usarEmpresa(l,emp){ l.dataset.emp=emp; l.dataset.ipi=0; const sel=l.querySelector("select"); opcoes(sel,emp); sel.disabled=!emp; sel.options[0].text=emp?"Selecione":"Escolha a empresa acima"; l.querySelector(".emp").textContent=emp; }
+function usarEmpresa(l,emp){ l.dataset.emp=emp; l.dataset.ipi=0; const sel=l.querySelector("select"); opcoes(sel,emp); sel.disabled=!emp; sel.options[0].text=emp?"Selecione":"Escolha a empresa acima"; l.querySelector(".emp").textContent=emp; mostrarEscolhido(l); }
+// busca de produto: o select fica escondido e guarda o item escolhido
+const simples=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function mostrarEscolhido(l){
+  const sel=l.querySelector("select"), i=l.querySelector(".busca");
+  i.disabled=sel.disabled; i.placeholder=sel.disabled?"Escolha a empresa acima":"Digite o nome ou parte";
+  i.value=sel.value===""?"":sel.selectedOptions[0].text; l.querySelector(".sug").hidden=true;
+}
+function ligarBusca(l){
+  const sel=l.querySelector("select"), i=l.querySelector(".busca"), sug=l.querySelector(".sug");
+  const escolher=v=>{ sel.value=v; sel.onchange({target:sel}); mostrarEscolhido(l); };
+  const listar=texto=>{
+    const partes=simples(texto).split(/\s+/).filter(Boolean);
+    const achados=[...sel.options].filter(o=>o.value!==""&&partes.every(t=>simples(o.text+" "+(PRODUTOS[o.value]?.[2]||"")).includes(t)));
+    sug.replaceChildren(...achados.map(o=>{
+      const b=document.createElement("button"); b.type="button"; b.textContent=o.text; b.onclick=()=>{ escolher(o.value); i.blur(); }; return b;
+    }));
+    if(!achados.length) sug.textContent="Nenhum produto encontrado";
+    sug.hidden=false; sug.scrollTop=0;
+  };
+  i.onfocus=()=>{ i.select(); listar(""); };
+  i.oninput=()=>listar(i.value);
+  i.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); sug.querySelector("button")?.click(); } };
+  i.onblur=()=>{ if(!i.value.trim()&&sel.value!=="") escolher(""); else mostrarEscolhido(l); };
+  sug.onmousedown=e=>e.preventDefault(); // mantém o campo ativo ao tocar na lista
+}
 function marcarEmpresa(e){ ativa=e; document.querySelectorAll("[data-emp]:is(button)").forEach(b=>b.setAttribute("aria-pressed",b.dataset.emp===e)); }
 const moeda=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const CAMPOS=["end","cnpj","insc","cidade","cep","comprador","email","tel","fax","pag","transp"];
@@ -381,13 +410,14 @@ function somar(){
 }
 function novaLinha(){
   const l=document.createElement("div"); l.className="item";
-  l.innerHTML=`<label class="prod">Produto<select><option value="">Selecione</option></select><small class="emp"></small></label>
+  l.innerHTML=`<div class="prod"><label>Produto<input class="busca" autocomplete="off" enterkeyhint="search"></label><select hidden><option value="">Selecione</option></select><div class="sug" hidden></div><small class="emp"></small></div>
   <label>Código<input class="cod"></label>
   <label>Quantidade<input class="qtd" type="number" min="0" step="1" inputmode="numeric"></label>
   <label>Preço (R$)<input class="preco" type="number" min="0" step="0.01" inputmode="decimal"></label>
   <label>Valor total<output></output></label>
   <button type="button" aria-label="Remover produto">✕</button>`;
   usarEmpresa(l,ativa);
+  ligarBusca(l);
   l.querySelector("select").onchange=e=>{
     const p=PRODUTOS[e.target.value];
     l.querySelector(".preco").value=p?p[1].toFixed(2):"";
@@ -473,7 +503,7 @@ function refazerItens(){
     const nome=sel.value===""?"":sel.selectedOptions[0].text;
     const emp=sel.closest(".item").dataset.emp;
     opcoes(sel,emp);
-    const i=PRODUTOS.findIndex(p=>p[0]===nome&&empDe(p)===emp); sel.value=i<0?"":i;
+    const i=PRODUTOS.findIndex(p=>p[0]===nome&&empDe(p)===emp); sel.value=i<0?"":i; mostrarEscolhido(sel.closest(".item"));
   });
 }
 async function conectar(){
@@ -674,7 +704,7 @@ async function abrirPedido(arquivo){
     usarEmpresa(l,emp);
     const i=PRODUTOS.findIndex(p=>p[0]===it.produto&&empDe(p)===emp);
     if(i<0) sel.add(new Option(it.produto,"antigo"));
-    sel.value=i<0?"antigo":i;
+    sel.value=i<0?"antigo":i; mostrarEscolhido(l);
     l.dataset.ipi=it.ipiPct||0;
     l.querySelector(".cod").value=it.codigo||""; l.querySelector(".qtd").value=it.quantidade; l.querySelector(".preco").value=it.preco.toFixed(2);
   });
