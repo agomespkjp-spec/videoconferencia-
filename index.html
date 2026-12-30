@@ -169,6 +169,7 @@ label{font-size:9px}
 #empresas button.logo[data-emp="Real Plataforma"] img,#empresas button.logo[data-emp=Fibra] img{width:157px;height:42px;border-radius:8px}
 #empresas button.logo[data-emp="Real Plataforma"][aria-pressed=true],#empresas button.logo[data-emp=Fibra][aria-pressed=true]{outline:3px solid var(--azul);outline-offset:2px;border-radius:8px}
 #empresas button.logo[data-emp=Fibra] img{width:138px;object-fit:cover}
+#pdf[hidden]{display:none}
 #logoPed{display:none}
 @media print{#logoPed{display:inline-flex;gap:10px;align-items:center}#logoPed img{height:24px;width:auto}#logoPed img.escuro{background:#000;padding:2px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .emp{display:block;font-size:.75rem;color:var(--azul)}
@@ -344,7 +345,7 @@ header h1{color:#fff}
 <div class="assinaturas"><span>Vendedor</span><span>Carimbo e assinatura do cliente</span></div>
 </section>
 <button type="button" class="principal" id="salvarPedido">Salvar pedido</button>
-<button class="principal">Imprimir ou salvar em PDF</button>
+<button class="principal" id="pdf" hidden>Imprimir ou salvar em PDF</button>
 <button type="button" id="limpar">Limpar pedido</button>
 </form>
 </main>
@@ -485,7 +486,7 @@ document.querySelectorAll("#empresas button").forEach(b=>b.onclick=()=>{
 });
 marcarEmpresa(ativa);
 $("ipi").addEventListener("input",()=>{ ipiManual=$("ipi").value!==""; ipiAuto=false; });
-function limparTela(){ ipiManual=ipiAuto=false; $("form").reset(); $("itens").innerHTML=""; marcarEmpresa(""); novaLinha(); hoje(); }
+function limparTela(){ ipiManual=ipiAuto=false; $("form").reset(); $("itens").innerHTML=""; marcarEmpresa(""); novaLinha(); hoje(); fotoSalva=null; $("pdf").hidden=true; }
 $("form").oninput=somar;
 // logotipo das empresas do pedido, ao lado de "Produtos" no PDF
 function logoImpressao(){
@@ -508,8 +509,15 @@ function tituloImpressao(){
 window.addEventListener("beforeprint",()=>{ logoImpressao(); tituloImpressao(); });
 // no iPhone o "afterprint" dispara antes de o PDF ganhar o nome: o título não é restaurado
 ["input","change","click"].forEach(ev=>document.addEventListener(ev,tituloImpressao));
-$("form").onsubmit=e=>{e.preventDefault(); logoImpressao(); tituloImpressao(); window.print();};
-$("limpar").onclick=()=>{ if(confirm(`Apagar todos os dados deste ${modo}?`)){limparTela(); $("status").textContent="";} };
+// o PDF só é liberado quando o que está na tela é exatamente o que foi gravado
+let fotoSalva=null;
+const foto=()=>JSON.stringify([modo,[...$("form").querySelectorAll("input,select,textarea")].map(e=>e.value),[...$("itens").children].map(l=>l.dataset.emp)]);
+const estaSalvo=()=>fotoSalva!==null&&fotoSalva===foto();
+function conferirSalvo(){ const s=estaSalvo(); $("pdf").hidden=!s; $("limpar").textContent=`${s?"Novo":"Limpar"} ${modo}`; }
+function marcarSalvo(){ fotoSalva=foto(); conferirSalvo(); }
+["input","change","click"].forEach(ev=>document.addEventListener(ev,conferirSalvo));
+$("form").onsubmit=e=>{e.preventDefault(); if(!estaSalvo()) return; logoImpressao(); tituloImpressao(); window.print();};
+$("limpar").onclick=()=>{ if(estaSalvo()||confirm(`Apagar todos os dados deste ${modo}?`)){limparTela(); $("status").textContent="";} };
 hoje(); novaLinha();
 
 /* ===== Pedido ou rascunho ===== */
@@ -682,8 +690,7 @@ acao("salvarPedido",async()=>{
   const cliente={cliente:$("cliente").value.trim()}; CAMPOS.forEach(k=>cliente[k]=$(k).value.trim());
   const mercadorias=Math.round(itens.reduce((a,i)=>a+i.total,0)*100)/100, ipi=+$("ipi").value||0, desconto=valorDesconto(mercadorias);
   await gravar(arquivo,{tipo,numero:num,pedidoCliente:$("pedcli").value,data:$("data").value,frete:"CIF",cliente,itens,mercadorias,descontoPct:pctDesconto(),desconto,ipi,total:Math.round((mercadorias-desconto+ipi)*100)/100},atual.sha);
-  avisar(`${Nome} ${num} salvo.`); alert(`${Nome} ${num} salvo no GitHub.`);
-  limparTela(); window.scrollTo(0,0);
+  avisar(`${Nome} ${num} salvo.`); $("num").value=num; marcarSalvo(); alert(`${Nome} ${num} salvo no GitHub.`);
 });
 $("esquecer").onclick=()=>{ guardar.gravar("gh_token",""); $("token").value=""; conectado=false; avisar("Token apagado deste aparelho."); };
 // mostra só um assunto por vez: "form" é o pedido
@@ -762,7 +769,7 @@ async function abrirPedido(arquivo){
     l.dataset.ipi=it.ipiPct||0;
     l.querySelector(".cod").value=it.codigo||""; l.querySelector(".qtd").value=it.quantidade; l.querySelector(".preco").value=it.preco.toFixed(2);
   });
-  marcarEmpresa(nomeEmp(d.itens[0]?.empresa)); $("desc").value=d.descontoPct||""; $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form");
+  marcarEmpresa(nomeEmp(d.itens[0]?.empresa)); $("desc").value=d.descontoPct||""; $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form"); marcarSalvo();
 }
 async function excluirPedido(arquivo){
   const a=await ler(arquivo); if(!a.dados) throw new Error("Não encontrado.");
