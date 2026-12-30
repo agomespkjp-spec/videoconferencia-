@@ -466,7 +466,7 @@ const NOMES_MES=["janeiro","fevereiro","março","abril","maio","junho","julho","
 // o navegador usa o título da página como nome do arquivo ao salvar em PDF
 function tituloImpressao(){
   const num=$("num").value.replace(/\D/g,"").padStart(4,"0"), d=$("data").value;
-  const mes=d?NOMES_MES[+d.slice(5,7)-1]:"";
+  const mes=d?NOMES_MES[+d.slice(5,7)-1].slice(0,3):"";
   document.title=[modo==="rascunho"?"rascunho":"pedido",num==="0000"?"":num,ativa||document.querySelector(".item")?.dataset.emp,mes].filter(Boolean).join("-");
 }
 window.addEventListener("beforeprint",()=>{ logoImpressao(); tituloImpressao(); });
