@@ -77,6 +77,14 @@ header{position:relative}
 #online{position:absolute;top:10px;right:12px;font-size:.8rem;font-weight:600;padding:3px 10px;border:1px solid currentColor;border-radius:20px}
 #online:not([hidden])~*,header:has(#online:not([hidden])){padding-top:40px}
 @media print{#online{display:none!important}header:has(#online){padding-top:0}}
+#acAviso{position:sticky;bottom:0;z-index:5;background:#ffe9a8;color:#3d2c00;padding:10px 14px;text-align:center;font:600 .9rem system-ui,sans-serif}
+#acAviso button{min-height:36px;padding:4px 12px;margin-left:8px}
+#acLogin input{display:block;width:100%;box-sizing:border-box}
+#acErro{color:#c0262d}
+#acVer{width:min(560px,94vw);max-height:90vh}
+#acDados p{margin:6px 0}
+#acDados .acItem{border:1px solid var(--linha);border-radius:10px;padding:8px 10px;margin:8px 0}
+@media print{#acAviso,#acBotao{display:none!important}}
 </style><style>
 /* visual moderno: só na tela, a impressão continua igual */
 @media screen{
@@ -233,7 +241,7 @@ header h1{color:#fff}
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
 <p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p><span id="online" hidden></span>
 </header>
-<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Meus pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Meus rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button><button type="button" data-painel="relatoriosPainel">Relatórios</button></nav>
+<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" id="acBotao">Acompanhar</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Meus pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Meus rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button><button type="button" data-painel="relatoriosPainel">Relatórios</button></nav>
 
 <details class="gh" id="conexao"><summary>Conexão com o GitHub</summary>
 <div class="grade">
@@ -332,6 +340,21 @@ header h1{color:#fff}
 <button type="button" id="limpar">Limpar pedido</button>
 </form>
 </main>
+<div id="acAviso" hidden><span>André pode acompanhar este pedido.</span> <button type="button" id="acDesligar">Desligar</button></div>
+<dialog id="acLogin"><form id="acForm">
+<p><strong>Acompanhar pedido</strong></p>
+<p>Ao entrar com a conta do Hely, o pedido na tela passa a ser enviado para o André ver. Com a conta do André, você vê o pedido.</p>
+<label>E-mail<input id="acEmail" type="email" autocomplete="username" required></label>
+<label>Senha<input id="acSenha" type="password" autocomplete="current-password" required></label>
+<p id="acErro" role="alert"></p>
+<p><button id="acEntrar">Entrar</button> <button type="button" id="acFechar">Fechar</button></p>
+</form></dialog>
+<dialog id="acVer">
+<p><strong>Pedido em tempo real</strong></p>
+<p id="acStatus"></p>
+<div id="acDados"></div>
+<p><button type="button" id="acOcultar">Fechar</button> <button type="button" id="acSair">Sair da conta</button></p>
+</dialog>
 <script>
 // Clientes e produtos vêm do GitHub depois de conectar
 let CLIENTES = [];
@@ -857,4 +880,105 @@ const sair=()=>fetch(`${BANCO}/${EU}.json`,{method:"DELETE",keepalive:true}).cat
 document.addEventListener("visibilitychange",()=>document.hidden?sair():contarOnline());
 window.addEventListener("pagehide",sair);
 contarOnline(); setInterval(contarOnline,15000);
+
+// modo Acompanhar: a conta do pai envia o pedido, a do André só lê
+const CHAVE_API="AIzaSyCkvNkxxFW2XfzPre09BMcpN59xaNtFnmA";
+const AC_URL="https://contador-9aded-default-rtdb.firebaseio.com/acompanhar.json";
+const AC_PAI="helypaiva@gmail.com", AC_ANDRE="andrebateria@gmail.com";
+let conta=null, acRelogio=0, acEspera=0, acUltimo=0, acVisto=0;
+const lerConta=()=>{ try{ return JSON.parse(guardar.ler("ac_conta")||"null"); }catch(e){ return null; } };
+async function pedirToken(url,corpo,form){
+  const r=await fetch(url+"?key="+CHAVE_API,{method:"POST",headers:{"Content-Type":form?"application/x-www-form-urlencoded":"application/json"},body:form?new URLSearchParams(corpo):JSON.stringify(corpo)});
+  if(!r.ok) throw new Error("login");
+  return r.json();
+}
+async function acFetch(opcoes={}){
+  const c=conta; if(!c) throw new Error("saiu");
+  if(Date.now()>c.vence){
+    const t=await pedirToken("https://securetoken.googleapis.com/v1/token",{grant_type:"refresh_token",refresh_token:c.refresh},true);
+    c.token=t.id_token; c.refresh=t.refresh_token; c.vence=Date.now()+3000000;
+    if(conta===c) guardar.gravar("ac_conta",JSON.stringify({email:c.email,refresh:c.refresh}));
+  }
+  const r=await fetch(AC_URL+"?auth="+c.token,{cache:"no-store",...opcoes});
+  if(!r.ok) throw new Error("acesso");
+  return r.json();
+}
+function retrato(){
+  const v=id=>$(id).value;
+  const cliente={"Razão social":v("cliente")};
+  CAMPOS.forEach(k=>cliente[$(k).parentElement.textContent.trim()]=v(k));
+  return {t:{".sv":"timestamp"},tipo:modo,num:v("num"),pedcli:v("pedcli"),data:v("data"),naTela:!$("form").hidden,cliente,
+    itens:[...document.querySelectorAll(".item")].map(l=>({empresa:l.dataset.emp||"",produto:l.querySelector(".busca").value,codigo:l.querySelector(".cod").value,qtd:l.querySelector(".qtd").value,preco:l.querySelector(".preco").value,total:l.querySelector("output").textContent})),
+    mercadorias:$("merc").textContent,desconto:v("desc"),ipi:v("ipi"),total:$("total").textContent};
+}
+async function enviar(){
+  if(!conta||conta.email!==AC_PAI||document.hidden) return;
+  try{ await acFetch({method:"PUT",body:JSON.stringify(retrato())}); $("acAviso").firstElementChild.textContent="André pode acompanhar este pedido."; }
+  catch(e){ $("acAviso").firstElementChild.textContent="Acompanhamento sem conexão."; }
+}
+function desenhar(d){
+  const caixa=$("acDados"); caixa.replaceChildren();
+  const linha=(texto,onde=caixa)=>{ const p=document.createElement("p"); p.textContent=texto; onde.append(p); };
+  if(!d){ linha("Nenhum pedido sendo enviado."); return; }
+  linha(`${d.tipo==="rascunho"?"Rascunho":"Pedido"} ${d.num||"(sem número)"} | Data ${(d.data||"").split("-").reverse().join("/")}`);
+  if(d.pedcli) linha("Pedido do cliente: "+d.pedcli);
+  Object.entries(d.cliente||{}).forEach(([k,v])=>{ if(v) linha(`${k}: ${v}`); });
+  (d.itens||[]).forEach((i,n)=>{
+    const c=document.createElement("div"); c.className="acItem"; caixa.append(c);
+    linha(`${n+1}. ${i.produto||"(escolhendo produto)"} ${i.empresa?"("+i.empresa+")":""}`,c);
+    linha(`Código ${i.codigo||"-"} | Qtd ${i.qtd||"-"} | Preço ${i.preco||"-"} | ${i.total}`,c);
+  });
+  linha("Mercadorias: "+d.mercadorias);
+  if(d.desconto) linha(`Desconto: ${d.desconto}%`);
+  linha("IPI: R$ "+(d.ipi||"0"));
+  linha("Total do pedido: "+d.total);
+}
+async function olhar(){
+  if(!conta||conta.email!==AC_ANDRE||!$("acVer").open||document.hidden) return;
+  try{
+    const d=await acFetch();
+    if(!$("acVer").open) return;
+    if((d?.t||0)!==acUltimo){ acUltimo=d?.t||0; acVisto=Date.now(); desenhar(d); }
+    else if(!d) desenhar(null);
+    $("acStatus").textContent=!d?"Aguardando.":Date.now()-d.t>30000?"Sem atualização há mais de 30 segundos. A página dele pode estar fechada.":d.naTela?"Ao vivo.":"Ele está em outra tela da página.";
+  }catch(e){ $("acStatus").textContent="Não consegui ler. Verifique a conexão ou entre de novo."; }
+}
+function ligar(){
+  clearInterval(acRelogio);
+  const pai=conta?.email===AC_PAI;
+  $("acAviso").hidden=!pai;
+  $("acBotao").textContent=pai?"Acompanhamento ligado":"Acompanhar";
+  if(pai){ enviar(); acRelogio=setInterval(enviar,10000); }
+}
+function abrirVer(){ acUltimo=-1; $("acDados").replaceChildren(); $("acStatus").textContent="Conectando..."; $("acVer").showModal(); olhar(); clearInterval(acRelogio); acRelogio=setInterval(olhar,2000); }
+async function sairConta(){
+  const eraPai=conta?.email===AC_PAI;
+  clearInterval(acRelogio); clearTimeout(acEspera);
+  if(eraPai) await acFetch({method:"DELETE"}).catch(()=>{});
+  conta=null; guardar.gravar("ac_conta",""); ligar();
+}
+$("acBotao").onclick=()=>{
+  if(conta?.email===AC_ANDRE) abrirVer();
+  else if(!conta){ $("acErro").textContent=""; $("acLogin").showModal(); }
+};
+$("acForm").onsubmit=async e=>{
+  e.preventDefault(); $("acErro").textContent=""; $("acEntrar").disabled=true;
+  try{
+    const email=$("acEmail").value.trim().toLowerCase();
+    if(email!==AC_PAI&&email!==AC_ANDRE) throw new Error("login");
+    const t=await pedirToken("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword",{email,password:$("acSenha").value,returnSecureToken:true});
+    conta={email,token:t.idToken,refresh:t.refreshToken,vence:Date.now()+3000000};
+    guardar.gravar("ac_conta",JSON.stringify({email,refresh:conta.refresh}));
+    $("acSenha").value=""; $("acLogin").close(); ligar(); if(email===AC_ANDRE) abrirVer();
+  }catch(e){ $("acErro").textContent="Não foi possível entrar. Confira o e-mail e a senha."; }
+  $("acEntrar").disabled=false;
+};
+$("acFechar").onclick=()=>$("acLogin").close();
+$("acOcultar").onclick=()=>$("acVer").close();
+$("acVer").onclose=()=>clearInterval(acRelogio);
+$("acSair").onclick=()=>{ $("acVer").close(); sairConta(); };
+$("acDesligar").onclick=sairConta;
+// envia logo depois de cada digitação ou toque
+["input","change","click"].forEach(ev=>document.addEventListener(ev,()=>{ clearTimeout(acEspera); acEspera=setTimeout(enviar,700); }));
+{ const c=lerConta(); if(c?.refresh){ conta={...c,vence:0}; ligar(); } }
 </script></body></html>
