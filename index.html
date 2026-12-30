@@ -414,6 +414,7 @@ function somar(){
   if(!ipiManual&&(imposto>0||ipiAuto)){ $("ipi").value=imposto>0?imposto.toFixed(2):""; ipiAuto=imposto>0; }
   $("merc").textContent=moeda(soma);
   $("total").textContent=moeda(soma-desc+(+$("ipi").value||0));
+  tituloImpressao();
 }
 function novaLinha(){
   const l=document.createElement("div"); l.className="item";
@@ -465,7 +466,7 @@ const NOMES_MES=["janeiro","fevereiro","março","abril","maio","junho","julho","
 function tituloImpressao(){
   const num=$("num").value.replace(/\D/g,"").padStart(4,"0"), d=$("data").value;
   const mes=d?NOMES_MES[+d.slice(5,7)-1]:"";
-  document.title=[modo==="rascunho"?"rascunho":"pedido",num==="0000"?"":num,ativa,mes].filter(Boolean).join("-");
+  document.title=[modo==="rascunho"?"rascunho":"pedido",num==="0000"?"":num,ativa||document.querySelector(".item")?.dataset.emp,mes].filter(Boolean).join("-");
 }
 window.addEventListener("beforeprint",()=>{ logoImpressao(); tituloImpressao(); });
 // no iPhone o "afterprint" dispara antes de o PDF ganhar o nome: o título não é restaurado
