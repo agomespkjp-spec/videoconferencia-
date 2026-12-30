@@ -461,6 +461,7 @@ function logoImpressao(){
     return el;
   }));
 }
+let modo="pedido";
 const NOMES_MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 // o navegador usa o título da página como nome do arquivo ao salvar em PDF
 function tituloImpressao(){
@@ -477,7 +478,7 @@ hoje(); novaLinha();
 
 /* ===== Pedido ou rascunho ===== */
 const TIPOS={pedido:{Nome:"Pedido",pasta:"pedidos"},rascunho:{Nome:"Rascunho",pasta:"rascunhos"}};
-let modo="pedido", tipoBusca="pedido", LISTA=[];
+let tipoBusca="pedido", LISTA=[];
 function usarModo(m){
   modo=m;
   document.querySelectorAll("[data-modo]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.modo===m));
