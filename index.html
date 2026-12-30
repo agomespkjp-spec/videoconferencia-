@@ -73,6 +73,10 @@ input,select,textarea{font-size:16px}
 .sug:not(:has(button)){padding:10px 12px}
 .sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--linha);border-radius:0;min-height:44px;padding:10px 12px;background:transparent;color:inherit;font-weight:400}
 @media print{.sug{display:none!important}.totais div:has(#desc:placeholder-shown){display:none}}
+header{position:relative}
+#online{position:absolute;top:10px;right:12px;font-size:.8rem;font-weight:600;padding:3px 10px;border:1px solid currentColor;border-radius:20px}
+#online:not([hidden])~*,header:has(#online:not([hidden])){padding-top:40px}
+@media print{#online{display:none!important}header:has(#online){padding-top:0}}
 </style><style>
 /* visual moderno: só na tela, a impressão continua igual */
 @media screen{
@@ -227,7 +231,8 @@ header h1{color:#fff}
 </style></head><body><main>
 <header><h1><b>Hely Paiva</b> Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
-<p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p></header>
+<p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p><span id="online" hidden></span>
+</header>
 <nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Meus pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Meus rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button><button type="button" data-painel="relatoriosPainel">Relatórios</button></nav>
 
 <details class="gh" id="conexao"><summary>Conexão com o GitHub</summary>
@@ -829,4 +834,27 @@ async function abrirPainel(b){
 $("empLista").onchange=mostrarProdutos;
 mostrarProdutos(); listarClientes();
 if($("token").value) $("conectar").click(); else avisar("Não conectado.");
+
+// contador de aparelhos com a página aberta (Firebase Realtime Database)
+const BANCO="https://contador-9aded-default-rtdb.firebaseio.com/presenca";
+const EU=Math.random().toString(36).slice(2,10);
+async function contarOnline(){
+  if(document.hidden) return;
+  try{
+    const r=await fetch(`${BANCO}/${EU}.json`,{method:"PUT",body:'{".sv":"timestamp"}'});
+    if(!r.ok) throw 0;
+    const agora=await r.json();
+    const todos=await (await fetch(BANCO+".json",{cache:"no-store"})).json()||{};
+    let n=0;
+    for(const [id,visto] of Object.entries(todos)){
+      if(agora-visto<45000) n++;
+      else if(agora-visto>600000) fetch(`${BANCO}/${id}.json`,{method:"DELETE"}).catch(()=>{});
+    }
+    $("online").textContent=`${n} online`; $("online").hidden=false;
+  }catch(e){ $("online").hidden=true; }
+}
+const sair=()=>fetch(`${BANCO}/${EU}.json`,{method:"DELETE",keepalive:true}).catch(()=>{});
+document.addEventListener("visibilitychange",()=>document.hidden?sair():contarOnline());
+window.addEventListener("pagehide",sair);
+contarOnline(); setInterval(contarOnline,15000);
 </script></body></html>
