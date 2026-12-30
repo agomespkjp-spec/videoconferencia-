@@ -460,7 +460,7 @@ function logoImpressao(){
     return el;
   }));
 }
-const TITULO=document.title, NOMES_MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const NOMES_MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 // o navegador usa o título da página como nome do arquivo ao salvar em PDF
 function tituloImpressao(){
   const num=$("num").value.replace(/\D/g,"").padStart(4,"0"), d=$("data").value;
@@ -468,7 +468,8 @@ function tituloImpressao(){
   document.title=[modo==="rascunho"?"rascunho":"pedido",num==="0000"?"":num,ativa,mes].filter(Boolean).join("-");
 }
 window.addEventListener("beforeprint",()=>{ logoImpressao(); tituloImpressao(); });
-window.addEventListener("afterprint",()=>{ document.title=TITULO; });
+// no iPhone o "afterprint" dispara antes de o PDF ganhar o nome: o título não é restaurado
+["input","change","click"].forEach(ev=>document.addEventListener(ev,tituloImpressao));
 $("form").onsubmit=e=>{e.preventDefault(); logoImpressao(); tituloImpressao(); window.print();};
 $("limpar").onclick=()=>{ if(confirm(`Apagar todos os dados deste ${modo}?`)){limparTela(); $("status").textContent="";} };
 hoje(); novaLinha();
