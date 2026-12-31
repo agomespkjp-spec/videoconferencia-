@@ -279,18 +279,20 @@ body[data-perfil=usuario] :is([data-painel=clientesPainel],[data-painel=produtos
 <label>Empresa<select id="prEmp"></select></label>
 <label>Produto<input id="prBusca" type="search" placeholder="Digite parte do nome" autocomplete="off"></label>
 <div id="prFicha" hidden>
-<p id="prNome"></p><p id="prValor"></p>
-<div id="prQuadro"><img id="prImg" alt="" hidden><p id="prSemImg" hidden>Imagem ainda não cadastrada.</p></div>
+<p id="prValor"></p>
+<div id="prQuadro"><button type="button" id="prAnt" aria-label="Produto anterior">&#10094;</button><button type="button" id="prProx" aria-label="Próximo produto">&#10095;</button><img id="prImg" alt="" hidden><p id="prSemImg" hidden>Imagem ainda não cadastrada.</p></div>
 </div>
 <p id="prTotal" role="status"></p>
 <div id="prLista"></div>
 </details>
 <style>
-#prNome{margin:16px 0 0;font-weight:600}
 #prValor{margin:4px 0 8px;font-size:2rem;font-weight:700;color:var(--azul)}
 #prImg{display:block;max-width:100%;max-height:60vh;margin:0 auto;background:#fff;border-radius:8px}
 #prLista button{display:flex;justify-content:space-between;gap:12px;width:100%;margin:0;padding:10px 4px;text-align:left;background:none;color:var(--texto);border:0;border-bottom:1px solid var(--linha);border-radius:0;box-shadow:none}
-#prQuadro{display:flex;align-items:center;justify-content:center;min-height:220px;border:1px dashed var(--linha);border-radius:8px;padding:8px;text-align:center}
+#prAnt,#prProx{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;margin:0;padding:0;border-radius:50%;border:1px solid var(--linha);background:var(--folha);color:var(--azul);font-size:1.3rem}
+#prAnt{left:8px}
+#prProx{right:8px}
+#prQuadro{position:relative;padding:8px 56px !important;display:flex;align-items:center;justify-content:center;min-height:220px;border:1px dashed var(--linha);border-radius:8px;padding:8px;text-align:center}
 #prLista b{white-space:nowrap}
 </style>
 <details class="gh" id="produtos"><summary>Editar produtos</summary>
@@ -1034,6 +1036,19 @@ function prFoto(p){
   img.onerror=()=>{ if(++i<ext.length) tentar(); else sem.hidden=false; };
   tentar();
 }
+let prAtual;
+function prMostrar(p){
+  prAtual=p;
+  $("prBusca").value=p[0]; $("prLista").replaceChildren(); $("prTotal").textContent="";
+  $("prValor").textContent=moeda(p[1])+(p[4]?` + IPI ${String(p[4]).replace(".",",")}%`:"");
+  $("prImg").alt=p[0]; prFoto(p); $("prFicha").hidden=false;
+}
+// setas: produto anterior ou próximo da mesma empresa (volta ao início no fim da lista)
+function prPasso(n){
+  const lista=PRODUTOS.filter(p=>empDe(p)===empDe(prAtual));
+  prMostrar(lista[(lista.indexOf(prAtual)+n+lista.length)%lista.length]);
+}
+$("prAnt").onclick=()=>prPasso(-1); $("prProx").onclick=()=>prPasso(1);
 function prListar(){
   const emp=$("prEmp").value, partes=simples($("prBusca").value).split(/\s+/).filter(Boolean);
   const achados=!emp&&!partes.length?[]:PRODUTOS.filter(p=>(!emp||empDe(p)===emp)&&partes.every(t=>simples(p[0]+" "+(p[2]||"")).includes(t)));
@@ -1042,12 +1057,7 @@ function prListar(){
   $("prLista").replaceChildren(...achados.map(p=>{
     const b=document.createElement("button"), n=document.createElement("span"), v=document.createElement("b");
     b.type="button"; n.textContent=emp?p[0]:`${p[0]} - ${empDe(p)}`; v.textContent=moeda(p[1]); b.append(n,v);
-    b.onclick=()=>{
-      $("prBusca").value=p[0]; $("prBusca").blur(); $("prLista").replaceChildren(); $("prTotal").textContent="";
-      $("prNome").textContent=p[2]?`${p[0]} (${p[2]})`:p[0];
-      $("prValor").textContent=moeda(p[1])+(p[4]?` + IPI ${p[4]}%`:"");
-      $("prImg").alt=p[0]; prFoto(p); $("prFicha").hidden=false;
-    };
+    b.onclick=()=>{ $("prBusca").blur(); prMostrar(p); };
     return b;
   }));
 }
