@@ -877,6 +877,9 @@ function filtrar(){
     abrir.type=del.type="button"; abrir.textContent="Abrir"; del.textContent="Excluir";
     abrir.onclick=()=>tentar(abrir,()=>abrirPedido(x.arquivo));
     del.onclick=()=>tentar(del,()=>excluirPedido(x.arquivo));
+    // logo de cada empresa presente no pedido, na frente do texto
+    const logos=[...new Set((x.d.itens||[]).map(it=>nomeEmp(it.empresa)))];
+    t.prepend(...logos.flatMap(e=>[marca(e)," "]));
     l.append(t,abrir,del); return l;
   }));
 }
