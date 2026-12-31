@@ -244,11 +244,24 @@ header h1 b{font-weight:800}
 header{color:#fff;background:radial-gradient(120% 160% at 90% 0%,rgba(56,214,230,.55),transparent 55%),radial-gradient(90% 140% at 0% 100%,rgba(124,92,255,.5),transparent 60%),linear-gradient(135deg,#0b1f5c 0%,#1746a8 50%,#1f7ad1 100%)!important}
 header h1{color:#fff}
 }
-</style></head><body><main>
+#entrada{max-width:340px;margin:12vh auto;padding:24px;display:flex;flex-direction:column;gap:14px}
+#entrada[hidden]{display:none}
+body:not(.logado) main{display:none}
+body[data-perfil=usuario] :is([data-painel=clientesPainel],[data-painel=produtos],[data-painel=conexao],#conexao){display:none!important}
+@media print{#sair{display:none}}
+</style></head><body>
+<form id="entrada" hidden>
+<h2>Hely Paiva Representações</h2>
+<label>E-mail<input id="entEmail" type="email" name="username" autocomplete="username" autocapitalize="off" required></label>
+<label>Senha<input id="entSenha" type="password" name="password" autocomplete="current-password" required></label>
+<p id="entErro" role="alert"></p>
+<button class="principal">Entrar</button>
+</form>
+<main>
 <header><h1><b>Hely Paiva</b> Representações</h1>
 <p>CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF</p>
 <p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p><span id="online" hidden></span>
-<button type="button" id="acBotao">Acompanhar</button>
+<button type="button" id="acBotao">Acompanhar</button> <button type="button" id="sair">Sair</button>
 </header>
 <nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Meus pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Meus rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button><button type="button" data-painel="relatoriosPainel">Relatórios</button></nav>
 
@@ -968,10 +981,11 @@ function relatorio(){
   grafico("relAnos",[...new Set(periodo.map(v=>v.ano).filter(Boolean))].sort().reverse().map(a=>[a,periodo.filter(v=>v.ano===a)]));
 }
 $("relEmp").onchange=$("relAno").onchange=$("relMes").onchange=relatorio;
-// Conexão, Editar clientes e Editar produtos pedem senha a cada entrada
+// Conexão, Editar clientes e Editar produtos são só do administrador
 document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=()=>{
   avisar("");
-  if(["conexao","clientesPainel","produtos"].includes(b.dataset.painel)) pedirSenha(b); else abrirPainel(b);
+  if(document.body.dataset.perfil!=="admin"&&["conexao","clientesPainel","produtos"].includes(b.dataset.painel)) return;
+  abrirPainel(b);
 });
 async function abrirPainel(b){
   const v=b.dataset.painel;
@@ -1114,4 +1128,28 @@ $("acDesligar").onclick=sairConta;
 // envia logo depois de cada digitação ou toque
 ["input","change","click"].forEach(ev=>document.addEventListener(ev,()=>{ clearTimeout(acEspera); acEspera=setTimeout(enviar,700); }));
 { const c=lerConta(); if(c?.refresh){ conta={...c,vence:0}; ligar(); } }
+
+/* ===== Login: usuário e administrador ===== */
+// guarda só o resumo (SHA-256) das senhas; a do usuário fica salva no aparelho, a do administrador não
+const PERFIS={
+  "helypaiva@gmail.com":{perfil:"usuario",hash:"8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"},
+  "andrebateria@gmail.com":{perfil:"admin",hash:"b73cab437fd7b975039d07fae0eeff78c6007ae9062da787a3bbfe9c0bd750a1"}
+};
+function entrar(email){
+  document.body.dataset.perfil=PERFIS[email].perfil; document.body.classList.add("logado"); $("entrada").hidden=true;
+}
+function telaLogin(){
+  $("entEmail").value="helypaiva@gmail.com"; $("entSenha").value=guardar.ler("senhaUsuario"); $("entrada").hidden=false;
+}
+$("entrada").onsubmit=async e=>{
+  e.preventDefault();
+  const email=$("entEmail").value.trim().toLowerCase(), senha=$("entSenha").value;
+  const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(senha));
+  const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+  if(PERFIS[email]?.hash!==h){ $("entErro").textContent="E-mail ou senha incorretos."; return; }
+  if(PERFIS[email].perfil==="usuario") guardar.gravar("senhaUsuario",senha);
+  guardar.gravar("sessao",email); $("entErro").textContent=""; entrar(email);
+};
+$("sair").onclick=()=>{ if(!confirm("Sair? O que não foi salvo na tela será perdido.")) return; guardar.gravar("sessao",""); location.reload(); };
+if(PERFIS[guardar.ler("sessao")]) entrar(guardar.ler("sessao")); else telaLogin();
 </script></body></html>
