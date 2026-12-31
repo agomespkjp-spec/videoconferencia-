@@ -169,7 +169,7 @@ label{font-size:9px}
 #empresas button.logo[data-emp="Real Plataforma"] img,#empresas button.logo[data-emp=Fibra] img{width:157px;height:42px;border-radius:8px}
 #empresas button.logo[data-emp="Real Plataforma"][aria-pressed=true],#empresas button.logo[data-emp=Fibra][aria-pressed=true]{outline:3px solid var(--azul);outline-offset:2px;border-radius:8px}
 #empresas button.logo[data-emp=Fibra] img{width:138px;object-fit:cover}
-#pdf[hidden]{display:none}
+#pdf[hidden],#enviar[hidden]{display:none}
 #logoPed{display:none}
 @media print{#logoPed{display:inline-flex;gap:10px;align-items:center}#logoPed img{height:24px;width:auto}#logoPed img.escuro{background:#000;padding:2px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .emp{display:block;font-size:.75rem;color:var(--azul)}
@@ -346,6 +346,7 @@ header h1{color:#fff}
 </section>
 <button type="button" class="principal" id="salvarPedido">Salvar pedido</button>
 <button class="principal" id="pdf" hidden>Imprimir ou salvar em PDF</button>
+<button type="button" class="principal" id="enviar" hidden>Enviar por e-mail</button>
 <button type="button" id="limpar">Limpar pedido</button>
 </form>
 </main>
@@ -486,7 +487,7 @@ document.querySelectorAll("#empresas button").forEach(b=>b.onclick=()=>{
 });
 marcarEmpresa(ativa);
 $("ipi").addEventListener("input",()=>{ ipiManual=$("ipi").value!==""; ipiAuto=false; });
-function limparTela(){ ipiManual=ipiAuto=false; $("form").reset(); $("itens").innerHTML=""; marcarEmpresa(""); novaLinha(); hoje(); fotoSalva=null; $("pdf").hidden=true; }
+function limparTela(){ ipiManual=ipiAuto=false; $("form").reset(); $("itens").innerHTML=""; marcarEmpresa(""); novaLinha(); hoje(); fotoSalva=null; $("pdf").hidden=$("enviar").hidden=true; }
 $("form").oninput=somar;
 // logotipo das empresas do pedido, ao lado de "Produtos" no PDF
 function logoImpressao(){
@@ -513,10 +514,127 @@ window.addEventListener("beforeprint",()=>{ logoImpressao(); tituloImpressao(); 
 let fotoSalva=null;
 const foto=()=>JSON.stringify([modo,[...$("form").querySelectorAll("input,select,textarea")].map(e=>e.value),[...$("itens").children].map(l=>l.dataset.emp)]);
 const estaSalvo=()=>fotoSalva!==null&&fotoSalva===foto();
-function conferirSalvo(){ const s=estaSalvo(); $("pdf").hidden=!s; $("limpar").textContent=`${s?"Novo":"Limpar"} ${modo}`; }
+function conferirSalvo(){ const s=estaSalvo(); $("pdf").hidden=$("enviar").hidden=!s; $("limpar").textContent=`${s?"Novo":"Limpar"} ${modo}`; }
 function marcarSalvo(){ fotoSalva=foto(); conferirSalvo(); tituloImpressao(); }
 ["input","change","click"].forEach(ev=>document.addEventListener(ev,conferirSalvo));
 $("form").onsubmit=e=>{e.preventDefault(); if(!estaSalvo()) return; logoImpressao(); tituloImpressao(); window.print();};
+/* ===== Enviar por e-mail: monta o PDF na própria página e abre o compartilhamento ===== */
+function gerarPDF(){
+  const v=id=>$(id).value.trim(), med=document.createElement("canvas").getContext("2d");
+  const limpo=t=>String(t).replace(/\u2212|\u2013|\u2014/g,"-").replace(/[\u00a0\u202f]/g," ").replace(/[^\x20-\x7e\xa1-\xff]/g,"?");
+  const larg=(t,s,b)=>{ med.font=`${b?"bold ":""}${s}px Helvetica, Arial`; return med.measureText(t).width; };
+  const paginas=[], imagens=[]; let c="", y=800;
+  const txt=(t,x,yy,s=9,b=false)=>{ c+=`BT /F${b?2:1} ${s} Tf ${x.toFixed(1)} ${yy} Td (${limpo(t).replace(/[\\()]/g,"\\$&")}) Tj ET\n`; };
+  const dir=(t,x,yy,s=9,b=false)=>txt(t,x-larg(limpo(t),s,b),yy,s,b);
+  const linha=(yy,x1=40,x2=555)=>{ c+=`0.6 w 0.7 G ${x1} ${yy} m ${x2} ${yy} l S 0 G\n`; };
+  const quebrar=(t,max,s=9)=>{ const r=[""];
+    for(const p of limpo(t).split(/\s+/)) for(const [i,ch] of [...p].entries()){
+      const n=r.length-1, sep=i===0&&r[n]?" ":"";
+      if(i===0&&r[n]&&larg(r[n]+" "+p,s)>max){ r.push(ch); continue; }
+      if(larg(r[n]+sep+ch,s)>max) r.push(ch); else r[n]+=sep+ch;
+    }
+    return r; };
+  const cabe=h=>{ if(y-h<40){ paginas.push(c); c=""; y=800; } };
+
+  // logotipos das empresas do pedido
+  logoImpressao();
+  let x=40;
+  $("logoPed").querySelectorAll("img").forEach(img=>{
+    if(!img.naturalWidth) return;
+    const cv=document.createElement("canvas"); cv.width=img.naturalWidth; cv.height=img.naturalHeight;
+    const g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0);
+    const w=Math.min(150,34*cv.width/cv.height), h=w*cv.height/cv.width;
+    imagens.push({d:atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),w:cv.width,h:cv.height});
+    c+=`q ${w.toFixed(1)} 0 0 ${h.toFixed(1)} ${x.toFixed(1)} 780 cm /I${imagens.length} Do Q\n`; x+=w+10;
+  });
+  const d=v("data").split("-").reverse().join("/");
+  dir(`${TIPOS[modo].Nome} Nº ${v("num")}`,555,800,14,true); dir(`Data: ${d}`,555,785);
+  if(v("pedcli")) dir(`Pedido do cliente: ${v("pedcli")}`,555,772);
+  y=758; linha(y); y-=14;
+
+  [["Razão social","cliente"],["Endereço","end"],["CNPJ","cnpj"],["Inscrição estadual","insc"],["Cidade","cidade"],["CEP","cep"],["Comprador","comprador"],["E-mail","email"],["Telefone","tel"],["Fax","fax"],["Condição de pagamento","pag"],["Transportadora","transp"]].forEach(([r,id])=>{
+    if(!v(id)) return;
+    txt(r+":",40,y,9,true);
+    quebrar(v(id),385).forEach(l=>{ txt(l,165,y); y-=12; });
+  });
+
+  const titulos=()=>{ linha(y); y-=12; txt("Código",40,y,9,true); txt("Produto",100,y,9,true); dir("Qtd.",390,y,9,true); dir("Preço",470,y,9,true); dir("Total",555,y,9,true); y-=6; linha(y); y-=13; };
+  y-=4; titulos();
+  $("itens").querySelectorAll(".item").forEach(l=>{
+    const sel=l.querySelector("select"), nome=sel.value!==""?sel.selectedOptions[0].textContent:l.querySelector(".busca").value;
+    const q=l.querySelector(".qtd").value, p=+l.querySelector(".preco").value||0, cod=l.querySelector(".cod").value;
+    if(!nome&&!cod&&!q) return;
+    const ls=quebrar(nome,250), cs=quebrar(cod,55), n=Math.max(ls.length,cs.length);
+    if(y-n*11<45){ cabe(1e4); titulos(); }
+    dir(q,390,y); dir(moeda(p),470,y); dir(l.querySelector("output").textContent,555,y);
+    for(let i=0;i<n;i++){ txt(cs[i]||"",40,y); txt(ls[i]||"",100,y); y-=11; }
+    y-=3;
+  });
+
+  cabe(140); linha(y+5); y-=10;
+  const total=(r,t,b)=>{ txt(r,330,y,b?12:9,b); dir(t,555,y,b?12:9,b); y-=b?18:13; };
+  total("Total das mercadorias",$("merc").textContent);
+  if(!$("descLinha").hidden) total(`Desconto (${v("desc").replace(".",",")}%)`,$("descValor").textContent);
+  if(+v("ipi")) total("Valor total do IPI",moeda(+v("ipi")));
+  total("Total do pedido",$("total").textContent,true);
+  y-=50; linha(y,60,250); linha(y,330,535); txt("Vendedor",132,y-11); txt("Carimbo e assinatura do cliente",364,y-11);
+  paginas.push(c);
+
+  const obj=[], add=o=>obj.push(o), stream=(s,extra="")=>`<<${extra}/Length ${s.length}>>\nstream\n${s}\nendstream`;
+  add("<</Type/Catalog/Pages 2 0 R>>"); add("");
+  ["Helvetica","Helvetica-Bold"].forEach(f=>add(`<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`));
+  const xo=imagens.map((im,i)=>{ add(stream(im.d,`/Type/XObject/Subtype/Image/Width ${im.w}/Height ${im.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode`)); return `/I${i+1} ${obj.length} 0 R`; }).join(" ");
+  const kids=paginas.map(p=>{ add(stream(p)); add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents ${obj.length} 0 R/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/XObject<<${xo}>>>>>>`); return `${obj.length} 0 R`; });
+  obj[1]=`<</Type/Pages/Kids[${kids.join(" ")}]/Count ${kids.length}>>`;
+  let pdf="%PDF-1.4\n"; const pos=obj.map((o,i)=>{ const p=pdf.length; pdf+=`${i+1} 0 obj\n${o}\nendobj\n`; return p; });
+  const ini=pdf.length;
+  pdf+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${pos.map(p=>String(p).padStart(10,"0")+" 00000 n \n").join("")}trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${ini}\n%%EOF`;
+  return Uint8Array.from(pdf,ch=>ch.charCodeAt(0));
+}
+/* ===== Rascunho no Gmail (API) ===== */
+const GMAIL_CLIENT_ID=""; // cole aqui o ID do cliente OAuth (termina em .apps.googleusercontent.com)
+let tokenGmail=null, expiraGmail=0, gis=null;
+if(GMAIL_CLIENT_ID){ gis=document.createElement("script"); gis.src="https://accounts.google.com/gsi/client"; gis.async=true; document.head.appendChild(gis); }
+function autorizarGmail(){
+  if(tokenGmail&&Date.now()<expiraGmail) return Promise.resolve(tokenGmail);
+  return new Promise((ok,erro)=>{
+    if(!window.google?.accounts?.oauth2) return erro(new Error("O acesso ao Google ainda não carregou. Aguarde alguns segundos e tente de novo."));
+    google.accounts.oauth2.initTokenClient({client_id:GMAIL_CLIENT_ID, scope:"https://www.googleapis.com/auth/gmail.compose", login_hint:"helypaiva@gmail.com",
+      callback:r=>{ if(!r.access_token) return erro(new Error("Acesso ao Gmail não autorizado.")); tokenGmail=r.access_token; expiraGmail=Date.now()+(r.expires_in-60)*1000; ok(tokenGmail); },
+      error_callback:()=>erro(new Error("A janela de autorização foi fechada ou bloqueada."))}).requestAccessToken();
+  });
+}
+const b64=bytes=>{ let t=""; for(let i=0;i<bytes.length;i+=32768) t+=String.fromCharCode(...bytes.subarray(i,i+32768)); return btoa(t); };
+async function criarRascunho(nome,pdf){
+  const token=await autorizarGmail(), sep="pedido_anexo_limite";
+  const msg=[`Subject: =?UTF-8?B?${b64(new TextEncoder().encode(nome))}?=`,"MIME-Version: 1.0",`Content-Type: multipart/mixed; boundary="${sep}"`,"",
+    `--${sep}`,"Content-Type: text/plain; charset=UTF-8","","",
+    `--${sep}`,`Content-Type: application/pdf; name="${nome}.pdf"`,`Content-Disposition: attachment; filename="${nome}.pdf"`,"Content-Transfer-Encoding: base64","",
+    b64(pdf).replace(/.{76}/g,"$&\r\n"),`--${sep}--`,""].join("\r\n");
+  const r=await fetch("https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=media",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"message/rfc822"},body:msg});
+  if(r.status===401) tokenGmail=null;
+  if(!r.ok) throw new Error(`O Gmail recusou o rascunho (erro ${r.status}).`);
+}
+$("enviar").onclick=()=>{
+  if(!estaSalvo()) return;
+  tituloImpressao();
+  const nome=document.title, bytes=gerarPDF(), arq=new File([bytes],nome+".pdf",{type:"application/pdf"});
+  if(GMAIL_CLIENT_ID){
+    $("enviar").disabled=true;
+    criarRascunho(nome,bytes).then(()=>alert(`Rascunho "${nome}" criado. Abra Rascunhos no Gmail.`))
+      .catch(e=>alert(e.message)).finally(()=>$("enviar").disabled=false);
+    return;
+  }
+  if(navigator.canShare&&navigator.canShare({files:[arq]})){
+    navigator.clipboard?.writeText(nome).catch(()=>{}); // caso o Gmail não preencha o assunto, é só colar
+    navigator.share({files:[arq],title:nome}).catch(e=>{ if(e.name!=="AbortError") alert("Não foi possível compartilhar o PDF. Tente novamente."); });
+    return;
+  }
+  // computador sem compartilhamento: baixa o PDF e abre o Gmail com o assunto pronto
+  window.open("https://mail.google.com/mail/?view=cm&fs=1&su="+encodeURIComponent(nome),"_blank");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(arq); a.download=arq.name; a.click();
+  alert(`O arquivo ${arq.name} foi baixado. Anexe-o no e-mail que abriu no Gmail.`);
+};
 $("limpar").onclick=()=>{ if(estaSalvo()||confirm(`Apagar todos os dados deste ${modo}?`)){limparTela(); $("status").textContent="";} };
 hoje(); novaLinha();
 
