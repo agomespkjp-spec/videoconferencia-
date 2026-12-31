@@ -280,7 +280,7 @@ body[data-perfil=usuario] :is([data-painel=clientesPainel],[data-painel=produtos
 <label>Produto<input id="prBusca" type="search" placeholder="Digite parte do nome" autocomplete="off"></label>
 <div id="prFicha" hidden>
 <p id="prNome"></p><p id="prValor"></p>
-<img id="prImg" alt="" hidden><p id="prSemImg" hidden>Imagem ainda não cadastrada.</p>
+<div id="prQuadro"><img id="prImg" alt="" hidden><p id="prSemImg" hidden>Imagem ainda não cadastrada.</p></div>
 </div>
 <p id="prTotal" role="status"></p>
 <div id="prLista"></div>
@@ -290,7 +290,7 @@ body[data-perfil=usuario] :is([data-painel=clientesPainel],[data-painel=produtos
 #prValor{margin:4px 0 8px;font-size:2rem;font-weight:700;color:var(--azul)}
 #prImg{display:block;max-width:100%;max-height:60vh;margin:0 auto;background:#fff;border-radius:8px}
 #prLista button{display:flex;justify-content:space-between;gap:12px;width:100%;margin:0;padding:10px 4px;text-align:left;background:none;color:var(--texto);border:0;border-bottom:1px solid var(--linha);border-radius:0;box-shadow:none}
-#prLista button[aria-pressed=true]{color:var(--azul);font-weight:700}
+#prQuadro{display:flex;align-items:center;justify-content:center;min-height:220px;border:1px dashed var(--linha);border-radius:8px;padding:8px;text-align:center}
 #prLista b{white-space:nowrap}
 </style>
 <details class="gh" id="produtos"><summary>Editar produtos</summary>
@@ -1017,24 +1017,24 @@ function prFoto(codigo){
 }
 function prListar(){
   const emp=$("prEmp").value, partes=simples($("prBusca").value).split(/\s+/).filter(Boolean);
-  const achados=PRODUTOS.filter(p=>empDe(p)===emp&&partes.every(t=>simples(p[0]+" "+(p[2]||"")).includes(t)));
+  const achados=!emp&&!partes.length?[]:PRODUTOS.filter(p=>(!emp||empDe(p)===emp)&&partes.every(t=>simples(p[0]+" "+(p[2]||"")).includes(t)));
   $("prFicha").hidden=true;
-  $("prTotal").textContent=achados.length?`${achados.length} produto(s)`:"Nenhum produto encontrado.";
+  $("prTotal").textContent=achados.length?`${achados.length} produto(s)`:emp||partes.length?"Nenhum produto encontrado.":"";
   $("prLista").replaceChildren(...achados.map(p=>{
     const b=document.createElement("button"), n=document.createElement("span"), v=document.createElement("b");
-    b.type="button"; n.textContent=p[0]; v.textContent=moeda(p[1]); b.append(n,v);
+    b.type="button"; n.textContent=emp?p[0]:`${p[0]} - ${empDe(p)}`; v.textContent=moeda(p[1]); b.append(n,v);
     b.onclick=()=>{
-      $("prLista").querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed",o===b));
+      $("prBusca").value=p[0]; $("prBusca").blur(); $("prLista").replaceChildren(); $("prTotal").textContent="";
       $("prNome").textContent=p[2]?`${p[0]} (${p[2]})`:p[0];
       $("prValor").textContent=moeda(p[1])+(p[4]?` + IPI ${p[4]}%`:"");
       $("prImg").alt=p[0]; prFoto(p[2]); $("prFicha").hidden=false;
-      $("prFicha").scrollIntoView({block:"nearest"});
     };
     return b;
   }));
 }
-$("prEmp").replaceChildren(...[...$("empLista").options].map(o=>new Option(o.value,o.value)));
+$("prEmp").replaceChildren(new Option("Nenhuma",""),...[...$("empLista").options].map(o=>new Option(o.value,o.value)));
 $("prEmp").onchange=$("prBusca").oninput=prListar;
+$("prBusca").onfocus=()=>$("prBusca").select();
 
 // Conexão, Editar clientes e Editar produtos são só do administrador
 document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=()=>{
@@ -1045,7 +1045,7 @@ document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=()=>{
 async function abrirPainel(b){
   const v=b.dataset.painel;
   mostrar(v);
-  if(v==="precosPainel"){ $("prBusca").value=""; prListar(); return; }
+  if(v==="precosPainel"){ $("prEmp").value=""; $("prBusca").value=""; prListar(); return; }
   if(v==="pedidosPainel"){
     limparTela(); usarModo(b.dataset.tipo);
     tipoBusca=b.dataset.tipo; LISTA=[]; $("tituloBusca").textContent=`Meus ${TIPOS[tipoBusca].pasta}`;
