@@ -264,7 +264,7 @@ body[data-perfil=usuario] :is([data-painel=clientesPainel],[data-painel=produtos
 <p>(61) 3201-5166 / 99671014 · helypaiva@gmail.com</p><span id="online" hidden></span>
 <button type="button" id="acBotao">Acompanhar</button> <button type="button" id="sair">Sair</button>
 </header>
-<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Meus pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Meus rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button><button type="button" data-painel="relatoriosPainel">Relatórios</button></nav>
+<nav class="links"><button type="button" id="voltar" hidden>Voltar ao pedido</button><button type="button" data-painel="precosPainel">Preços</button><button type="button" data-painel="pedidosPainel" data-tipo="pedido">Meus pedidos</button><button type="button" data-painel="pedidosPainel" data-tipo="rascunho">Meus rascunhos</button><button type="button" data-painel="clientesPainel">Editar clientes</button><button type="button" data-painel="produtos">Editar produtos</button><button type="button" data-painel="conexao">Conexão</button><button type="button" data-painel="relatoriosPainel">Relatórios</button></nav>
 
 <details class="gh" id="conexao"><summary>Conexão com o GitHub</summary>
 <div class="grade">
@@ -275,6 +275,24 @@ body[data-perfil=usuario] :is([data-painel=clientesPainel],[data-painel=produtos
 <p><button type="button" id="conectar">Conectar</button> <button type="button" id="esquecer">Apagar token deste aparelho</button></p>
 </details>
 <p id="status" role="status"></p>
+<details class="gh" id="precosPainel"><summary>Preços</summary>
+<label>Empresa<select id="prEmp"></select></label>
+<label>Produto<input id="prBusca" type="search" placeholder="Digite parte do nome" autocomplete="off"></label>
+<div id="prFicha" hidden>
+<p id="prNome"></p><p id="prValor"></p>
+<img id="prImg" alt="" hidden><p id="prSemImg" hidden>Imagem ainda não cadastrada.</p>
+</div>
+<p id="prTotal" role="status"></p>
+<div id="prLista"></div>
+</details>
+<style>
+#prNome{margin:16px 0 0;font-weight:600}
+#prValor{margin:4px 0 8px;font-size:2rem;font-weight:700;color:var(--azul)}
+#prImg{display:block;max-width:100%;max-height:60vh;margin:0 auto;background:#fff;border-radius:8px}
+#prLista button{display:flex;justify-content:space-between;gap:12px;width:100%;margin:0;padding:10px 4px;text-align:left;background:none;color:var(--texto);border:0;border-bottom:1px solid var(--linha);border-radius:0;box-shadow:none}
+#prLista button[aria-pressed=true]{color:var(--azul);font-weight:700}
+#prLista b{white-space:nowrap}
+</style>
 <details class="gh" id="produtos"><summary>Editar produtos</summary>
 <label>Empresa<select id="empLista"><option>Giragril</option><option selected>Real</option><option>Aironflex</option><option>Real Plataforma</option><option>Fibra</option><option>JP Metalúrgica</option></select></label>
 <p>Um produto por linha: descrição ; código ; preço ; IPI % (opcional)</p>
@@ -986,6 +1004,38 @@ function relatorio(){
   grafico("relAnos",[...new Set(periodo.map(v=>v.ano).filter(Boolean))].sort().reverse().map(a=>[a,periodo.filter(v=>v.ano===a)]));
 }
 $("relEmp").onchange=$("relAno").onchange=$("relMes").onchange=relatorio;
+/* ===== Preços: só consulta ===== */
+// foto do produto: imagens/CODIGO.jpg (ou .png, .jpeg, .webp) ao lado do index.html
+function prFoto(codigo){
+  const img=$("prImg"), sem=$("prSemImg"), ext=["jpg","png","jpeg","webp"]; let i=0;
+  img.hidden=true; sem.hidden=true;
+  if(!codigo){ img.removeAttribute("src"); sem.hidden=false; return; }
+  const tentar=()=>img.src=`imagens/${encodeURIComponent(codigo)}.${ext[i]}`;
+  img.onload=()=>img.hidden=false;
+  img.onerror=()=>{ if(++i<ext.length) tentar(); else sem.hidden=false; };
+  tentar();
+}
+function prListar(){
+  const emp=$("prEmp").value, partes=simples($("prBusca").value).split(/\s+/).filter(Boolean);
+  const achados=PRODUTOS.filter(p=>empDe(p)===emp&&partes.every(t=>simples(p[0]+" "+(p[2]||"")).includes(t)));
+  $("prFicha").hidden=true;
+  $("prTotal").textContent=achados.length?`${achados.length} produto(s)`:"Nenhum produto encontrado.";
+  $("prLista").replaceChildren(...achados.map(p=>{
+    const b=document.createElement("button"), n=document.createElement("span"), v=document.createElement("b");
+    b.type="button"; n.textContent=p[0]; v.textContent=moeda(p[1]); b.append(n,v);
+    b.onclick=()=>{
+      $("prLista").querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed",o===b));
+      $("prNome").textContent=p[2]?`${p[0]} (${p[2]})`:p[0];
+      $("prValor").textContent=moeda(p[1])+(p[4]?` + IPI ${p[4]}%`:"");
+      $("prImg").alt=p[0]; prFoto(p[2]); $("prFicha").hidden=false;
+      $("prFicha").scrollIntoView({block:"nearest"});
+    };
+    return b;
+  }));
+}
+$("prEmp").replaceChildren(...[...$("empLista").options].map(o=>new Option(o.value,o.value)));
+$("prEmp").onchange=$("prBusca").oninput=prListar;
+
 // Conexão, Editar clientes e Editar produtos são só do administrador
 document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=()=>{
   avisar("");
@@ -995,6 +1045,7 @@ document.querySelectorAll("[data-painel]").forEach(b=>b.onclick=()=>{
 async function abrirPainel(b){
   const v=b.dataset.painel;
   mostrar(v);
+  if(v==="precosPainel"){ $("prBusca").value=""; prListar(); return; }
   if(v==="pedidosPainel"){
     limparTela(); usarModo(b.dataset.tipo);
     tipoBusca=b.dataset.tipo; LISTA=[]; $("tituloBusca").textContent=`Meus ${TIPOS[tipoBusca].pasta}`;
