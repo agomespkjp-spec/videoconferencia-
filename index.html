@@ -295,7 +295,7 @@ body[data-perfil=usuario] :is([data-painel=clientesPainel],[data-painel=produtos
 
 <details class="gh" id="pedidosPainel"><summary id="tituloBusca">Meus pedidos</summary>
 <div class="grade">
-<label>Buscar por número<input id="buscaNum" inputmode="numeric" placeholder="Ex.: 12"></label>
+<label>Empresa<select id="buscaEmp"></select></label>
 <label>Mês<select id="buscaMes"></select></label>
 <label>Ano<select id="buscaAno"></select></label>
 </div>
@@ -841,6 +841,7 @@ $("senhaJanela").onclose=async()=>{
   if(h==="b73cab437fd7b975039d07fae0eeff78c6007ae9062da787a3bbfe9c0bd750a1") abrirPainel(botaoSenha); else alert("Senha incorreta.");
 };
 const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+$("buscaEmp").replaceChildren(new Option("Todas",""),...[...$("empLista").options].map(o=>new Option(o.value,o.value)));
 $("buscaMes").add(new Option("Ano todo",""));
 MESES.forEach((m,i)=>$("buscaMes").add(new Option(m,String(i+1).padStart(2,"0"))));
 const lidos=new Map(); // não baixa de novo o que não mudou
@@ -867,9 +868,9 @@ async function listarPedidos(){
   filtrar();
 }
 function filtrar(){
-  const n=$("buscaNum").value.replace(/\D/g,""), mes=$("buscaMes").value, ano=$("buscaAno").value;
-  // a busca por número procura em todos os meses e anos
-  const achados=LISTA.filter(({d})=>n?+d.numero===+n:d.data.slice(0,4)===ano&&(!mes||d.data.slice(5,7)===mes));
+  const emp=$("buscaEmp").value, mes=$("buscaMes").value, ano=$("buscaAno").value;
+  // filtra por empresa (qualquer item do pedido), mês e ano
+  const achados=LISTA.filter(({d})=>(!emp||(d.itens||[]).some(it=>nomeEmp(it.empresa)===emp))&&d.data.slice(0,4)===ano&&(!mes||d.data.slice(5,7)===mes));
   $("contagem").textContent=achados.length?`${achados.length} encontrado(s) · ${moeda(achados.reduce((t,x)=>t+x.d.total,0))}`:`Nenhum ${tipoBusca} encontrado.`;
   $("resultados").replaceChildren(...achados.map(x=>{
     const l=document.createElement("div"), t=document.createElement("span"), abrir=document.createElement("button"), del=document.createElement("button");
@@ -883,7 +884,7 @@ function filtrar(){
     l.append(t,abrir,del); return l;
   }));
 }
-$("buscaNum").oninput=$("buscaMes").onchange=$("buscaAno").onchange=filtrar;
+$("buscaEmp").onchange=$("buscaMes").onchange=$("buscaAno").onchange=filtrar;
 async function tentar(botao,fn){
   botao.disabled=true;
   try{ await fn(); }catch(e){ avisar(e.message); alert(e.message); }
@@ -997,7 +998,7 @@ async function abrirPainel(b){
   if(v==="pedidosPainel"){
     limparTela(); usarModo(b.dataset.tipo);
     tipoBusca=b.dataset.tipo; LISTA=[]; $("tituloBusca").textContent=`Meus ${TIPOS[tipoBusca].pasta}`;
-    $("buscaNum").value=""; $("buscaMes").value=""; $("resultados").replaceChildren(); $("contagem").textContent="";
+    $("buscaEmp").value=""; $("buscaMes").value=String(new Date().getMonth()+1).padStart(2,"0"); $("buscaAno").replaceChildren(); $("resultados").replaceChildren(); $("contagem").textContent="";
   }
   if(v==="clientesPainel"){ $("escolhido").value=""; mostrarCliente(); }
   if(!conectado){ avisar("Não conectado. Toque em Conexão."); return; }
