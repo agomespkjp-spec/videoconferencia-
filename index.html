@@ -592,7 +592,7 @@ function gerarPDF(){
   return Uint8Array.from(pdf,ch=>ch.charCodeAt(0));
 }
 /* ===== Rascunho no Gmail (API) ===== */
-const GMAIL_CLIENT_ID=""; // cole aqui o ID do cliente OAuth (termina em .apps.googleusercontent.com)
+const GMAIL_CLIENT_ID="276426795172-rrsqo4p4kamasv3252ila8gt8lv3v2a5.apps.googleusercontent.com"; // cole aqui o ID do cliente OAuth (termina em .apps.googleusercontent.com)
 let tokenGmail=null, expiraGmail=0, gis=null;
 if(GMAIL_CLIENT_ID){ gis=document.createElement("script"); gis.src="https://accounts.google.com/gsi/client"; gis.async=true; document.head.appendChild(gis); }
 function autorizarGmail(){
