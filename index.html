@@ -557,7 +557,18 @@ const estaSalvo=()=>fotoSalva!==null&&fotoSalva===foto();
 function conferirSalvo(){ const s=estaSalvo(); $("pdf").hidden=$("enviar").hidden=!s; $("limpar").textContent=`${s?"Novo":"Limpar"} ${modo}`; }
 function marcarSalvo(){ fotoSalva=foto(); conferirSalvo(); tituloImpressao(); }
 ["input","change","click"].forEach(ev=>document.addEventListener(ev,conferirSalvo));
-$("form").onsubmit=e=>{e.preventDefault(); if(!estaSalvo()) return; logoImpressao(); tituloImpressao(); window.print();};
+// gera o arquivo PDF na própria página, sem depender da impressão do navegador
+$("form").onsubmit=e=>{
+  e.preventDefault(); if(!estaSalvo()) return;
+  try{
+    logoImpressao(); tituloImpressao();
+    const nome=document.title+".pdf", arq=new File([gerarPDF()],nome,{type:"application/pdf"});
+    const baixar=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(arq); a.download=nome; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); };
+    // no celular abre o menu (Salvar em Arquivos, Imprimir); no computador baixa o arquivo
+    if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[arq]})) navigator.share({files:[arq]}).catch(err=>{ if(err.name!=="AbortError") baixar(); });
+    else baixar();
+  }catch(err){ alert("Não foi possível gerar o PDF: "+err.message); }
+};
 /* ===== Enviar por e-mail: monta o PDF na própria página e abre o compartilhamento ===== */
 function gerarPDF(){
   const v=id=>$(id).value.trim(), med=document.createElement("canvas").getContext("2d");
