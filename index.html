@@ -248,6 +248,7 @@ header h1{color:#fff}
 #entrada{max-width:340px;margin:12vh auto;padding:24px;display:flex;flex-direction:column;gap:14px}
 #entrada[hidden]{display:none}
 body:not(.logado) main{display:none}
+@media screen{[inert]{opacity:.55}}
 body[data-perfil=usuario] :is([data-painel=clientesPainel],[data-painel=produtos],[data-painel=conexao],#conexao){display:none!important}
 @media print{#sair{display:none}}
 </style></head><body>
@@ -521,7 +522,7 @@ document.querySelectorAll("#empresas button").forEach(b=>b.onclick=()=>{
 });
 marcarEmpresa(ativa);
 $("ipi").addEventListener("input",()=>{ ipiManual=$("ipi").value!==""; ipiAuto=false; });
-function limparTela(){ ipiManual=ipiAuto=false; $("form").reset(); $("itens").innerHTML=""; marcarEmpresa(""); novaLinha(); hoje(); fotoSalva=null; $("pdf").hidden=$("enviar").hidden=true; }
+function limparTela(){ travar(false); ipiManual=ipiAuto=false; $("form").reset(); $("itens").innerHTML=""; marcarEmpresa(""); novaLinha(); hoje(); fotoSalva=null; $("pdf").hidden=$("enviar").hidden=true; }
 $("form").oninput=somar;
 // logotipo das empresas do pedido, ao lado de "Produtos" no PDF
 function logoImpressao(){
@@ -534,6 +535,11 @@ function logoImpressao(){
   }));
 }
 let modo="pedido";
+// perfil usuário: produtos de pedido só podem ser alterados no mês vigente
+const foraDoMes=d=>{ const n=new Date(); return (d||"").slice(0,7)!==`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}`; };
+const bloqueado=(tipo,d)=>document.body.dataset.perfil!=="admin"&&tipo==="pedido"&&foraDoMes(d);
+// data e número também travam, para o pedido antigo não ser "trazido" para o mês atual
+function travar(sim){ ["itens","empresas","add","desc","ipi","data","num"].forEach(id=>$(id).inert=sim); }
 const NOMES_MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 // o navegador usa o título da página como nome do arquivo ao salvar em PDF
 function tituloImpressao(){
@@ -901,6 +907,7 @@ function filtrar(){
     // logo de cada empresa presente no pedido, na frente do texto
     const logos=[...new Set((x.d.itens||[]).map(it=>nomeEmp(it.empresa)))];
     t.prepend(...logos.flatMap(e=>[marca(e)," "]));
+    del.hidden=bloqueado(tipoBusca,x.d.data);
     l.append(t,abrir,del); return l;
   }));
 }
@@ -925,10 +932,11 @@ async function abrirPedido(arquivo){
     l.dataset.ipi=it.ipiPct||0;
     l.querySelector(".cod").value=it.codigo||""; l.querySelector(".qtd").value=it.quantidade; l.querySelector(".preco").value=it.preco.toFixed(2);
   });
-  marcarEmpresa(nomeEmp(d.itens[0]?.empresa)); $("desc").value=d.descontoPct||""; $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); avisar(`Editando o ${tipo} ${d.numero}.`); mostrar("form"); marcarSalvo();
+  marcarEmpresa(nomeEmp(d.itens[0]?.empresa)); $("desc").value=d.descontoPct||""; $("ipi").value=d.ipi||""; ipiManual=!d.itens.some(i=>i.ipiPct); ipiAuto=false; somar(); const trava=bloqueado(tipo,d.data); travar(trava); avisar(trava?`Pedido ${d.numero} é de outro mês: os produtos não podem ser alterados.`:`Editando o ${tipo} ${d.numero}.`); mostrar("form"); marcarSalvo();
 }
 async function excluirPedido(arquivo){
   const a=await ler(arquivo); if(!a.dados) throw new Error("Não encontrado.");
+  if(bloqueado(tipoBusca,a.dados.data)) throw new Error("Pedido de outro mês não pode ser excluído.");
   if(!confirm(`Excluir o ${tipoBusca} ${a.dados.numero}?`)) return;
   await api("/contents/"+arquivo,{method:"DELETE",body:JSON.stringify({message:"Exclui "+arquivo,sha:a.sha})});
   await listarPedidos(); alert("Excluído.");
