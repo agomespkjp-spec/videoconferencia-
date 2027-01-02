@@ -539,7 +539,7 @@ let modo="pedido";
 const antigo=d=>{ if(!d) return false; const [a,m,dia]=d.split("-").map(Number), n=new Date(); return (Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(a,m-1,dia))/864e5>30; };
 const bloqueado=(tipo,d)=>document.body.dataset.perfil!=="admin"&&tipo==="pedido"&&antigo(d);
 // data e número também travam, para o pedido antigo não ser "trazido" para o mês atual
-function travar(sim){ ["itens","empresas","add","desc","ipi","data","num"].forEach(id=>$(id).inert=sim); $("salvarPedido").disabled=sim; }
+function travar(sim){ ["itens","empresas","add","desc","ipi","data","num"].forEach(id=>$(id).inert=sim); document.querySelectorAll("#form .cartao").forEach(c=>c.inert=sim); $("salvarPedido").disabled=sim; }
 const NOMES_MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 // o navegador usa o título da página como nome do arquivo ao salvar em PDF
 function tituloImpressao(){
