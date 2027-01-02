@@ -380,7 +380,7 @@ body[data-perfil=usuario] :is([data-painel=clientesPainel],[data-painel=produtos
 <div class="assinaturas"><span>Vendedor</span><span>Carimbo e assinatura do cliente</span></div>
 </section>
 <button type="button" class="principal" id="salvarPedido">Salvar pedido</button>
-<button class="principal" id="pdf" hidden>Imprimir ou salvar em PDF</button>
+<button class="principal" id="pdf" hidden>Salvar em PDF</button>
 <button type="button" class="principal" id="enviar" hidden>Enviar por e-mail</button>
 <button type="button" id="limpar">Limpar pedido</button>
 </form>
@@ -557,7 +557,17 @@ const estaSalvo=()=>fotoSalva!==null&&fotoSalva===foto();
 function conferirSalvo(){ const s=estaSalvo(); $("pdf").hidden=$("enviar").hidden=!s; $("limpar").textContent=`${s?"Novo":"Limpar"} ${modo}`; }
 function marcarSalvo(){ fotoSalva=foto(); conferirSalvo(); tituloImpressao(); }
 ["input","change","click"].forEach(ev=>document.addEventListener(ev,conferirSalvo));
-$("form").onsubmit=e=>{e.preventDefault(); if(!estaSalvo()) return; logoImpressao(); tituloImpressao(); window.print();};
+// salva o arquivo PDF direto, sem abrir a tela de impressão
+$("form").onsubmit=e=>{
+  e.preventDefault(); if(!estaSalvo()) return;
+  try{
+    logoImpressao(); tituloImpressao();
+    const nome=document.title+".pdf", arq=new File([gerarPDF()],nome,{type:"application/pdf"});
+    const baixar=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(arq); a.download=nome; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); };
+    if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[arq]})) navigator.share({files:[arq]}).catch(err=>{ if(err.name!=="AbortError") baixar(); });
+    else baixar();
+  }catch(err){ alert("Não foi possível salvar o PDF: "+err.message); }
+};
 /* ===== Enviar por e-mail: monta o PDF na própria página e abre o compartilhamento ===== */
 function gerarPDF(){
   const v=id=>$(id).value.trim(), med=document.createElement("canvas").getContext("2d");
@@ -576,48 +586,76 @@ function gerarPDF(){
     return r; };
   const cabe=h=>{ if(y-h<40){ paginas.push(c); c=""; y=800; } };
 
-  // logotipos das empresas do pedido
+  // mesmo desenho da impressão; medidas em pixels de uma folha de 918 x 1298
+  const K=595/918, n=v=>(v*K).toFixed(1), Y=v=>(842-v*K).toFixed(1), AZUL="0.08 0.32 0.48";
+  const T=(t,px,py,s=13.5,b=false,cor="0 0 0")=>{ c+=`${cor} rg `; txt(t,px*K,Y(py),+(s*K).toFixed(2),b); c+="0 g\n"; };
+  const L=(t,s,b)=>larg(limpo(t),s,b);
+  const D=(t,px,py,s=13.5,b=false)=>T(t,px-L(t,s,b),py,s,b);
+  const traco=(x1,x2,py,esp=1,cor="0.6 0.6 0.6")=>{ c+=`${n(esp)} w ${cor} RG ${n(x1)} ${Y(py)} m ${n(x2)} ${Y(py)} l S 0 G\n`; };
+  const caixa=(x,t,w,h=26)=>{ const r=4, b=t+h, P=(a,e)=>`${n(a)} ${Y(e)}`;
+    c+=`0.65 w 0.6 G ${P(x+r,t)} m ${P(x+w-r,t)} l ${P(x+w,t)} ${P(x+w,t)} ${P(x+w,t+r)} c ${P(x+w,b-r)} l ${P(x+w,b)} ${P(x+w,b)} ${P(x+w-r,b)} c ${P(x+r,b)} l ${P(x,b)} ${P(x,b)} ${P(x,b-r)} c ${P(x,t+r)} l ${P(x,t)} ${P(x,t)} ${P(x+r,t)} c S 0 G\n`; };
+  const campo=(rot,val,x,t,w)=>{ T(rot,x,t,11.5); caixa(x,t+6,w); let s=14; while(s>8&&L(val,s)>w-14) s-=.5; T(val,x+8,t+24,s); };
+
+  T("HELY PAIVA",38,84,23,true,AZUL); T("REPRESENTAÇÕES",38+L("HELY PAIVA",23,true)+9,84,23,false,AZUL);
+  T("CNB 06 lote 12 apt. 503, Ed. Dona Elvira, CEP 72115-065, Taguatinga-DF",38,102,12.5);
+  T("(61) 3201-5166 / 99671014 · helypaiva@gmail.com",38,119,12.5);
+  traco(38,887,131,3.5,AZUL);
+  T(TIPOS[modo].Nome,38,157,15.5,true,AZUL);
+  campo(`Nº do ${modo} (vazio = automático)`,v("num"),38,179,277);
+  campo("Pedido do cliente",v("pedcli"),323,179,277);
+  campo("Data",v("data").split("-").reverse().join("/"),609,179,277);
+  T("Cliente",38,234,15.5,true,AZUL);
+  [["Razão social (escolha na lista ou digite)","cliente",38,256,420],["Endereço","end",466,256,420],
+   ["CNPJ","cnpj",38,303,205],["Inscrição estadual","insc",252,303,205],["Cidade","cidade",466,303,277],["CEP","cep",751,303,135],
+   ["Comprador","comprador",38,349,205],["E-mail","email",252,349,348],["Telefone","tel",609,349,134],["Fax","fax",751,349,135],
+   ["Condição de pagamento","pag",38,396,420],["Transportadora","transp",466,396,420]]
+   .forEach(([r,id,x,t,w])=>campo(r,$(id)?v(id):"",x,t,w));
+
+  // logotipos das empresas do pedido, ao lado de "Produtos"
   logoImpressao();
-  let x=40;
+  T("Produtos",38,457,15.5,true,AZUL);
+  let x=128;
   $("logoPed").querySelectorAll("img").forEach(img=>{
     if(!img.naturalWidth) return;
     const cv=document.createElement("canvas"); cv.width=img.naturalWidth; cv.height=img.naturalHeight;
-    const g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0);
-    const w=Math.min(150,34*cv.width/cv.height), h=w*cv.height/cv.width;
+    const g=cv.getContext("2d"); g.fillStyle=img.classList.contains("escuro")?"#000":"#fff"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0);
+    const w=Math.min(150,30*cv.width/cv.height), h=w*cv.height/cv.width;
     imagens.push({d:atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),w:cv.width,h:cv.height});
-    c+=`q ${w.toFixed(1)} 0 0 ${h.toFixed(1)} ${x.toFixed(1)} 780 cm /I${imagens.length} Do Q\n`; x+=w+10;
-  });
-  const d=v("data").split("-").reverse().join("/");
-  dir(`${TIPOS[modo].Nome} Nº ${v("num")}`,555,800,14,true); dir(`Data: ${d}`,555,785);
-  if(v("pedcli")) dir(`Pedido do cliente: ${v("pedcli")}`,555,772);
-  y=758; linha(y); y-=14;
-
-  [["Razão social","cliente"],["Endereço","end"],["CNPJ","cnpj"],["Inscrição estadual","insc"],["Cidade","cidade"],["CEP","cep"],["Comprador","comprador"],["E-mail","email"],["Telefone","tel"],["Fax","fax"],["Condição de pagamento","pag"],["Transportadora","transp"]].forEach(([r,id])=>{
-    if(!v(id)) return;
-    txt(r+":",40,y,9,true);
-    quebrar(v(id),385).forEach(l=>{ txt(l,165,y); y-=12; });
+    c+=`q ${n(w)} 0 0 ${n(h)} ${n(x)} ${Y(438+h)} cm /I${imagens.length} Do Q\n`; x+=w+12;
   });
 
-  const titulos=()=>{ linha(y); y-=12; txt("Código",40,y,9,true); txt("Produto",100,y,9,true); dir("Qtd.",390,y,9,true); dir("Preço",470,y,9,true); dir("Total",555,y,9,true); y-=6; linha(y); y-=13; };
-  y-=4; titulos();
+  let t=478; // topo da próxima linha de produto
+  const pagina=h=>{ if(t+h>1250){ paginas.push(c); c=""; t=50; } };
   $("itens").querySelectorAll(".item").forEach(l=>{
     const sel=l.querySelector("select"), nome=sel.value!==""?sel.selectedOptions[0].textContent:l.querySelector(".busca").value;
-    const q=l.querySelector(".qtd").value, p=+l.querySelector(".preco").value||0, cod=l.querySelector(".cod").value;
+    const q=l.querySelector(".qtd").value, p=l.querySelector(".preco").value, cod=l.querySelector(".cod").value;
     if(!nome&&!cod&&!q) return;
-    const ls=quebrar(nome,250), cs=quebrar(cod,55), n=Math.max(ls.length,cs.length);
-    if(y-n*11<45){ cabe(1e4); titulos(); }
-    dir(q,390,y); dir(moeda(p),470,y); dir(l.querySelector("output").textContent,555,y);
-    for(let i=0;i<n;i++){ txt(cs[i]||"",40,y); txt(ls[i]||"",100,y); y-=11; }
-    y-=3;
+    const ns=quebrar(nome,365,14), h=ns.length*16+10;
+    let curto=cod; while(curto&&L(curto,14)>82) curto=curto.slice(0,-1);
+    // texto que não cabe no campo Código aparece inteiro embaixo, junto da empresa
+    const det=quebrar((l.dataset.emp||"")+(curto!==cod?" · "+cod:""),380,10.5);
+    const alto=Math.max(h+det.length*13,51);
+    pagina(alto+30);
+    T("Produto",38,t+10,11.5); T("Código",427,t+21,11.5); T("Quantidade",529,t+21,11.5); T("Preço (R$)",631,t+21,11.5); T("Valor total",752,t+21,11.5);
+    caixa(38,t+13,382,h); ns.forEach((a,k)=>T(a,46,t+31+k*16,14));
+    caixa(427,t+25,95); T(curto,434,t+43,14);
+    caixa(529,t+25,95); T(q,537,t+43,14); caixa(631,t+25,114); T(p===""?"":(+p).toFixed(2).replace(".",","),639,t+43,14);
+    D(l.querySelector("output").textContent,886,t+43,13.5,true);
+    det.forEach((a,k)=>T(a,38,t+13+h+12+k*13,10.5,false,AZUL));
+    const fim=t+13+alto+3; traco(38,887,fim+5);
+    t=fim+8;
   });
 
-  cabe(140); linha(y+5); y-=10;
-  const total=(r,t,b)=>{ txt(r,330,y,b?12:9,b); dir(t,555,y,b?12:9,b); y-=b?18:13; };
-  total("Total das mercadorias",$("merc").textContent);
-  if(!$("descLinha").hidden) total(`Desconto (${v("desc").replace(".",",")}%)`,$("descValor").textContent);
-  if(+v("ipi")) total("Valor total do IPI",moeda(+v("ipi")));
-  total("Total do pedido",$("total").textContent,true);
-  y-=50; linha(y,60,250); linha(y,330,535); txt("Vendedor",132,y-11); txt("Carimbo e assinatura do cliente",364,y-11);
+  pagina(230);
+  const total=(r,val)=>{ T(r,516,t+31,13.5); D(val,886,t+31,13.5,true); t+=26; };
+  const campoTotal=(r,val)=>{ T(r,516,t+30,11.5); caixa(755,t+12,131); T(val,763,t+30,14); t+=32; };
+  t+=0; total("Total das mercadorias",$("merc").textContent);
+  if(!$("descLinha").hidden){ campoTotal("Desconto nas mercadorias (%)",v("desc").replace(".",",")); total("Valor do desconto",$("descValor").textContent); }
+  campoTotal("Valor total do IPI (R$)",+v("ipi")?(+v("ipi")).toFixed(2).replace(".",","):"");
+  traco(516,886,t+18,2.5,AZUL);
+  T("Total do pedido",516,t+41,18,true); D($("total").textContent,886,t+41,18,true);
+  t+=100; traco(38,436,t,1.2,"0 0 0"); traco(488,886,t,1.2,"0 0 0");
+  T("Vendedor",208,t+14,12.5); T("Carimbo e assinatura do cliente",595,t+14,12.5);
   paginas.push(c);
 
   const obj=[], add=o=>obj.push(o), stream=(s,extra="")=>`<<${extra}/Length ${s.length}>>\nstream\n${s}\nendstream`;
